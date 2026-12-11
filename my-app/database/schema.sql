@@ -492,3 +492,53 @@ INSERT INTO departments (department_name, description) VALUES
 ON CONFLICT (department_name) DO NOTHING;
 
 COMMIT;
+
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema = 'public'
+ORDER BY table_name;
+
+SELECT *FROM patients;
+SELECT *FROM roles;
+
+SELECT
+    table_name,
+    column_name,
+    data_type
+FROM information_schema.columns
+WHERE table_schema = 'public'
+ORDER BY table_name, ordinal_position;
+
+SELECT
+    table_name,
+    column_name,
+    data_type
+FROM information_schema.columns
+WHERE table_schema = 'public'
+AND (
+    column_name ILIKE '%email%'
+    OR column_name ILIKE '%password%'
+    OR column_name ILIKE '%role%'
+    OR column_name ILIKE '%employee%'
+    OR column_name ILIKE '%username%'
+    OR column_name ILIKE '%status%'
+)
+ORDER BY table_name, ordinal_position;
+
+SELECT
+    table_name,
+    column_name,
+    data_type,
+    is_nullable
+FROM information_schema.columns
+WHERE table_schema = 'public'
+AND table_name IN ('users', 'roles')
+ORDER BY table_name, ordinal_position;
+
+SELECT
+    employee_id,
+    email,
+    password_hash
+FROM users;
+
+SELECT * FROM users;
