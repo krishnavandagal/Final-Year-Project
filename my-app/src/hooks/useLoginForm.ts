@@ -1,9 +1,11 @@
 "use client";
 
 import { ChangeEvent, FormEvent, useCallback, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { LoginRequestDto } from "@/application/dto/LoginRequestDto";
 import { createAuthUseCases } from "@/composition/authComposition";
 import { LoginFieldErrors, LoginFieldName } from "@/domain/exceptions/ValidationError";
+import { isValidEmailAddress } from "@/domain/value-objects/EmailMask";
 
 export interface LoginStatusFeedback {
   tone: "info" | "success" | "error";
@@ -19,6 +21,7 @@ export interface UseLoginFormOptions {
  * Delegates validation rules to the Application use case.
  */
 export function useLoginForm(options?: UseLoginFormOptions) {
+  const router = useRouter();
   const { validateLoginCredentials } = useMemo(() => createAuthUseCases(), []);
 
   const [identifier, setIdentifier] = useState("");
@@ -67,12 +70,13 @@ export function useLoginForm(options?: UseLoginFormOptions) {
   }, []);
 
   const handleForgotPassword = useCallback(() => {
-    setStatusFeedback({
-      tone: "info",
-      message:
-        "Password recovery is handled by your hospital IT administrator. Backend reset integration will be connected here.",
-    });
-  }, []);
+    const trimmed = identifier.trim();
+    if (isValidEmailAddress(trimmed)) {
+      router.push(`/verify-email?email=${encodeURIComponent(trimmed)}`);
+      return;
+    }
+    router.push("/verify-email");
+  }, [identifier, router]);
 
   const handleSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {

@@ -280,29 +280,46 @@ export function useVerifyEmailForm(options?: UseVerifyEmailFormOptions) {
       }
 
       setFeedback(null);
+
+      const activeEmail = (isEditingEmail ? draftEmail : email).trim();
+      const emailIsValid = isValidEmailAddress(activeEmail);
       const code = digits.join("");
       const validation = OtpCode.validate(code);
 
+      if (!emailIsValid) {
+        setEmailError("Please enter a valid registered email address.");
+        setIsEditingEmail(true);
+      } else {
+        setEmailError(null);
+        if (isEditingEmail) {
+          setEmail(activeEmail);
+          setIsEditingEmail(false);
+        }
+      }
+
       if (!validation.isValid) {
         setOtpError(validation.error ?? "Please enter the 6-digit verification code.");
-        const firstEmptyIndex = digits.findIndex((digit) => digit.length === 0);
-        if (firstEmptyIndex >= 0) {
-          focusBox(firstEmptyIndex);
+        if (emailIsValid) {
+          const firstEmptyIndex = digits.findIndex((digit) => digit.length === 0);
+          if (firstEmptyIndex >= 0) {
+            focusBox(firstEmptyIndex);
+          }
         }
+      } else {
+        setOtpError(null);
+      }
+
+      if (!emailIsValid || !validation.isValid) {
         return;
       }
 
-      if (!isValidEmailAddress(email)) {
-        setEmailError("Please enter your registered email address.");
-        setIsEditingEmail(true);
-        return;
-      }
-
-      setOtpError(null);
       setIsSubmitting(true);
 
       try {
-        const result = await verifyOtp.execute({ email, code: validation.sanitizedCode });
+        const result = await verifyOtp.execute({
+          email: activeEmail,
+          code: validation.sanitizedCode,
+        });
         if (result.verified && result.recoveryToken) {
           router.push(
             `/reset-password?token=${encodeURIComponent(result.recoveryToken)}`
@@ -310,11 +327,16 @@ export function useVerifyEmailForm(options?: UseVerifyEmailFormOptions) {
           return;
         }
 
+        if (result.status === "backend_pending") {
+          router.push("/reset-password");
+          return;
+        }
+
         if (result.status === "invalid_otp" || result.status === "expired_otp") {
           setOtpError(result.message);
         } else {
           setFeedback({
-            tone: result.status === "backend_pending" ? "info" : "error",
+            tone: "error",
             message: result.message,
           });
         }
@@ -327,7 +349,7 @@ export function useVerifyEmailForm(options?: UseVerifyEmailFormOptions) {
         setIsSubmitting(false);
       }
     },
-    [digits, email, focusBox, isSubmitting, router, verifyOtp]
+    [digits, draftEmail, email, focusBox, isEditingEmail, isSubmitting, router, verifyOtp]
   );
 
   return {
