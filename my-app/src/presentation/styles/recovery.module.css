@@ -1,6 +1,7 @@
 .pageRoot {
   position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
   flex: 1;
   display: flex;
@@ -41,6 +42,7 @@
   width: 100%;
   max-width: 1360px;
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0 auto;
   padding: 28px 48px 36px;
   display: flex;
@@ -854,6 +856,8 @@
 .modalCard {
   width: 100%;
   max-width: 430px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   background: linear-gradient(180deg, #ffffff 0%, #f7fcff 100%);
   border-radius: 22px;
   padding: 36px 30px 30px;
@@ -916,37 +920,111 @@
   }
 }
 
-/* Laptop / Tablet */
-@media (max-width: 1080px) {
+/* Small Desktop / Laptop (1024px - 1140px) */
+@media (max-width: 1140px) {
   .pageContainer {
-    padding: 24px 32px 32px;
+    padding: 24px 36px 32px;
   }
 
   .mainContent {
-    grid-template-columns: minmax(0, 1fr) minmax(330px, 415px);
-    gap: 32px;
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+    gap: 36px;
   }
 
   .featureDivider {
-    margin: 0 14px;
+    margin: 0 16px;
   }
 }
 
-@media (max-width: 900px) {
+/* Tablet Landscape (900px - 1023px) */
+@media (max-width: 1023px) {
+  .pageContainer {
+    padding: 22px 28px 30px;
+  }
+
+  .mainContent {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 395px);
+    gap: 28px;
+    padding: 16px 0 12px;
+  }
+
+  .illustrationWrap {
+    max-width: 300px;
+    margin-bottom: 10px;
+  }
+
+  .heroIllustration,
+  .heroIllustrationShield {
+    width: 195px;
+  }
+
+  .heroHeading {
+    font-size: clamp(1.9rem, 3.4vw, 2.55rem);
+  }
+
+  .heroSubtitle {
+    font-size: clamp(1.02rem, 1.6vw, 1.24rem);
+  }
+
+  .heroDescription,
+  .heroDescriptionLarge {
+    font-size: 0.96rem;
+  }
+
+  .featureList {
+    margin-top: 26px;
+  }
+
+  .featureDivider {
+    height: 52px;
+    margin: 0 12px;
+  }
+
+  .featureItem {
+    min-width: 80px;
+    gap: 8px;
+  }
+
+  .featureIconCircle {
+    width: 50px;
+    height: 50px;
+  }
+
+  .featureSvg {
+    width: 23px;
+    height: 23px;
+  }
+
+  .card {
+    padding: 28px 26px 24px;
+  }
+}
+
+/* Tablet Portrait (768px - 899px) */
+@media (max-width: 899px) {
+  .pageRoot {
+    background-position: 60% center;
+  }
+
   .pageOverlay {
     background: linear-gradient(
       180deg,
-      rgba(4, 21, 56, 0.84) 0%,
-      rgba(6, 26, 60, 0.68) 55%,
-      rgba(4, 18, 44, 0.78) 100%
+      rgba(4, 21, 56, 0.85) 0%,
+      rgba(6, 26, 60, 0.68) 48%,
+      rgba(4, 18, 44, 0.82) 100%
     );
+  }
+
+  .pageContainer {
+    padding: 22px 28px 36px;
   }
 
   .mainContent {
     grid-template-columns: 1fr;
     justify-items: center;
-    gap: 34px;
-    padding: 28px 0 20px;
+    align-content: start;
+    gap: 28px;
+    padding: 22px 0 16px;
   }
 
   .leftColumn {
@@ -955,9 +1033,19 @@
   }
 
   .heroSection {
-    max-width: 580px;
+    max-width: 560px;
     align-items: center;
     text-align: center;
+  }
+
+  .illustrationWrap {
+    max-width: 240px;
+    margin-bottom: 10px;
+  }
+
+  .heroIllustration,
+  .heroIllustrationShield {
+    width: 175px;
   }
 
   .heroUnderline {
@@ -966,97 +1054,208 @@
   }
 
   .securityNoticeBox {
+    margin-top: 22px;
     text-align: left;
   }
 
   .featureList {
+    margin-top: 24px;
     justify-content: center;
   }
 
   .rightColumn {
     justify-content: center;
   }
+
+  .card {
+    max-width: 446px;
+    padding: 32px 28px 26px;
+  }
 }
 
-/* Mobile */
-@media (max-width: 600px) {
+/* Mobile (below 768px) */
+@media (max-width: 767px) {
+  .pageRoot {
+    background-position: 62% 28%;
+  }
+
+  .pageOverlay {
+    background: linear-gradient(
+      180deg,
+      rgba(4, 20, 54, 0.86) 0%,
+      rgba(6, 26, 60, 0.68) 44%,
+      rgba(4, 16, 42, 0.84) 100%
+    );
+  }
+
   .pageContainer {
-    padding: 20px 16px 28px;
+    min-height: auto;
+    padding: max(16px, env(safe-area-inset-top)) 0 max(28px, env(safe-area-inset-bottom));
+  }
+
+  .mainContent {
+    flex: initial;
+    grid-template-columns: 1fr;
+    align-content: start;
+    gap: 20px;
+    padding: 16px 0 0;
+  }
+
+  .leftColumn {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .heroSection {
+    width: calc(100% - 32px);
+    max-width: 520px;
+    margin: 0 auto;
+    align-items: center;
+    text-align: center;
+  }
+
+  .illustrationWrap {
+    max-width: 180px;
+    margin-bottom: 6px;
   }
 
   .heroIllustration,
   .heroIllustrationShield {
-    width: 190px;
+    width: 116px;
   }
 
   .heroHeading {
-    font-size: 2rem;
+    font-size: clamp(1.65rem, 6vw, 2.05rem);
+    line-height: 1.12;
   }
 
   .heroSubtitle {
-    font-size: 1.05rem;
+    margin-top: 8px;
+    font-size: clamp(0.95rem, 3.6vw, 1.08rem);
   }
 
   .heroDescription,
   .heroDescriptionLarge {
-    font-size: 0.94rem;
+    margin-top: 8px;
+    font-size: 0.9rem;
+    line-height: 1.44;
+    max-width: 430px;
+  }
+
+  .heroUnderline {
+    width: 56px;
+    height: 3px;
+    margin-top: 12px;
   }
 
   .securityNoticeBox {
-    padding: 12px 14px;
+    margin-top: 16px;
+    padding: 11px 14px;
     gap: 10px;
+    text-align: left;
+  }
+
+  .securityNoticeIconWrap {
+    width: 28px;
+    height: 28px;
+  }
+
+  .securityNoticeIcon {
+    width: 24px;
+    height: 24px;
   }
 
   .securityNoticeText {
     font-size: 0.84rem;
+    line-height: 1.38;
   }
 
   .featureList {
-    margin-top: 26px;
+    margin-top: 18px;
     width: 100%;
-    justify-content: space-between;
+    max-width: 400px;
+    justify-content: center;
+  }
+
+  .featureListItem {
+    min-width: 0;
   }
 
   .featureDivider {
-    height: 48px;
-    margin: 0 6px;
+    height: 38px;
+    margin: 0 10px;
   }
 
   .featureItem {
-    min-width: 78px;
-    gap: 8px;
+    min-width: 72px;
+    gap: 6px;
   }
 
   .featureIconCircle {
-    width: 48px;
-    height: 48px;
+    width: 42px;
+    height: 42px;
   }
 
   .featureSvg {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
   }
 
   .featureLabel {
-    font-size: 0.76rem;
+    font-size: 0.74rem;
+    line-height: 1.25;
+  }
+
+  .rightColumn {
+    justify-content: center;
+    width: 100%;
   }
 
   .card {
-    padding: 28px 20px 24px;
+    width: calc(100% - 32px);
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 26px 20px 22px;
     border-radius: 18px;
   }
 
+  .cardHeader {
+    margin-bottom: 16px;
+  }
+
   .cardBadgeIcon {
-    width: 62px;
-    height: 62px;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 10px;
   }
 
   .cardTitle {
-    font-size: 1.4rem;
+    font-size: 1.42rem;
+  }
+
+  .cardSubtitle {
+    font-size: 0.86rem;
+  }
+
+  .form {
+    gap: 12px;
+  }
+
+  .requirementsPanel {
+    padding: 11px 13px;
+  }
+
+  .requirementsHeading {
+    font-size: 0.82rem;
+    margin-bottom: 6px;
+  }
+
+  .requirementItem {
+    font-size: 0.79rem;
   }
 
   .otpGrid {
-    gap: 6px;
+    gap: 7px;
   }
 
   .otpBox {
@@ -1065,8 +1264,95 @@
     border-radius: 8px;
   }
 
+  .modalBackdrop {
+    padding: 16px;
+  }
+
   .modalCard {
-    padding: 28px 22px 24px;
+    width: calc(100% - 16px);
+    max-width: 400px;
+    padding: 28px 20px 24px;
     border-radius: 18px;
+  }
+
+  .modalSuccessIcon {
+    width: 66px;
+    height: 66px;
+  }
+
+  .modalTitle {
+    font-size: 1.32rem;
+  }
+
+  .modalDescription {
+    font-size: 0.88rem;
+    margin: 10px 0 20px;
+  }
+}
+
+/* Small Mobile (320px - 390px) */
+@media (max-width: 390px) {
+  .heroIllustration,
+  .heroIllustrationShield {
+    width: 102px;
+  }
+
+  .heroHeading {
+    font-size: 1.54rem;
+  }
+
+  .heroDescription,
+  .heroDescriptionLarge {
+    font-size: 0.85rem;
+  }
+
+  .featureDivider {
+    height: 36px;
+    margin: 0 6px;
+  }
+
+  .featureItem {
+    min-width: 64px;
+  }
+
+  .featureIconCircle {
+    width: 38px;
+    height: 38px;
+  }
+
+  .featureSvg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .featureLabel {
+    font-size: 0.7rem;
+  }
+
+  .card {
+    padding: 22px 16px 20px;
+  }
+
+  .otpGrid {
+    gap: 5px;
+  }
+
+  .otpBox {
+    height: 42px;
+    font-size: 1.05rem;
+  }
+}
+
+/* Landscape Mobile */
+@media (max-height: 540px) and (orientation: landscape) {
+  .pageContainer {
+    min-height: auto;
+    padding-top: 14px;
+    padding-bottom: 24px;
+  }
+
+  .mainContent {
+    align-items: start;
+    padding-top: 14px;
   }
 }

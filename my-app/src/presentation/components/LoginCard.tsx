@@ -13,6 +13,7 @@ import {
 } from "@/presentation/components/icons/MediEdgeIcons";
 import styles from "@/presentation/styles/login.module.css";
 
+
 /**
  * Interactive login card handling credential input, visibility toggle, and frontend validation.
  */
@@ -56,9 +57,8 @@ export function LoginCard() {
             <span>Employee ID or Email</span>
           </label>
           <div
-            className={`${styles.inputWrapper} ${
-              fieldErrors.identifier ? styles.inputWrapperError : ""
-            }`}
+            className={`${styles.inputWrapper} ${fieldErrors.identifier ? styles.inputWrapperError : ""
+              }`}
           >
             <span className={styles.inputPrefix} aria-hidden="true">
               <UserOutlineIcon className={styles.inputIcon} />
@@ -89,9 +89,8 @@ export function LoginCard() {
             <span>Password</span>
           </label>
           <div
-            className={`${styles.inputWrapper} ${
-              fieldErrors.password ? styles.inputWrapperError : ""
-            }`}
+            className={`${styles.inputWrapper} ${fieldErrors.password ? styles.inputWrapperError : ""
+              }`}
           >
             <span className={styles.inputPrefix} aria-hidden="true">
               <LockOutlineIcon className={styles.inputIcon} />
@@ -153,11 +152,10 @@ export function LoginCard() {
 
         {statusFeedback && (
           <div
-            className={`${styles.statusBanner} ${
-              statusFeedback.tone === "error"
-                ? styles.statusBannerError
-                : styles.statusBannerInfo
-            }`}
+            className={`${styles.statusBanner} ${statusFeedback.tone === "error"
+              ? styles.statusBannerError
+              : styles.statusBannerInfo
+              }`}
             role="status"
             aria-live="polite"
           >
