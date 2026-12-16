@@ -1,4 +1,5 @@
 import { LoginFieldErrors } from "@/domain/exceptions/ValidationError";
+import { isValidEmailAddress } from "@/domain/value-objects/EmailMask";
 
 export interface LoginCredentialsProps {
   identifier: string;
@@ -31,7 +32,16 @@ export class LoginCredentials {
     const fieldErrors: LoginFieldErrors = {};
 
     if (!sanitizedIdentifier) {
-      fieldErrors.identifier = "Please enter your employee ID or email.";
+      fieldErrors.identifier =
+        "Please enter your employee ID or email.";
+    } else if (sanitizedIdentifier.includes("@")) {
+      if (!isValidEmailAddress(sanitizedIdentifier)) {
+        fieldErrors.identifier =
+          "Please enter a valid email address.";
+      }
+    } else if (!/^[a-zA-Z0-9]+$/.test(sanitizedIdentifier)) {
+      fieldErrors.identifier =
+        "Please enter a valid employee ID.";
     }
 
     if (!props.password || props.password.trim().length === 0) {
