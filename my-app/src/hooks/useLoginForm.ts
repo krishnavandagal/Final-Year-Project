@@ -22,7 +22,10 @@ export interface UseLoginFormOptions {
  */
 export function useLoginForm(options?: UseLoginFormOptions) {
   const router = useRouter();
-  const { validateLoginCredentials } = useMemo(() => createAuthUseCases(), []);
+  const { validateLoginCredentials, authGateway } = useMemo(
+    () => createAuthUseCases(),
+    []
+  );
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -100,13 +103,30 @@ export function useLoginForm(options?: UseLoginFormOptions) {
       try {
         if (options?.onValidSubmit) {
           await options.onValidSubmit(validation.sanitizedRequest);
-        } else {
-          setStatusFeedback({
-            tone: "info",
-            message:
-              "Credentials validated. Authentication service is ready to be connected.",
-          });
+          return;
         }
+
+        const result = await authGateway.signIn(validation.sanitizedRequest);
+
+        if (!result.authenticated) {
+          if (result.fieldErrors) {
+            setFieldErrors(result.fieldErrors);
+          }
+          setStatusFeedback({
+            tone: "error",
+            message: result.message || "Unable to sign in. Please check your credentials.",
+          });
+          return;
+        }
+
+        const profileSummary = result.user
+          ? `${result.user.fullName} (${result.user.roleName})`
+          : "staff member";
+
+        setStatusFeedback({
+          tone: "success",
+          message: `Welcome, ${profileSummary}. Authentication succeeded.`,
+        });
       } catch {
         setStatusFeedback({
           tone: "error",
@@ -116,7 +136,7 @@ export function useLoginForm(options?: UseLoginFormOptions) {
         setIsSubmitting(false);
       }
     },
-    [identifier, options, password, rememberMe, validateLoginCredentials]
+    [authGateway, identifier, options, password, rememberMe, validateLoginCredentials]
   );
 
   return {

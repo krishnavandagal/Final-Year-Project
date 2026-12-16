@@ -469,6 +469,12 @@
   color: #0b4f63;
 }
 
+.statusBannerSuccess {
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+}
+
 .statusBannerError {
   background-color: #fef1f2;
   border: 1px solid #f7c7cc;

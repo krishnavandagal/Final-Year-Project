@@ -154,7 +154,9 @@ export function LoginCard() {
           <div
             className={`${styles.statusBanner} ${statusFeedback.tone === "error"
               ? styles.statusBannerError
-              : styles.statusBannerInfo
+              : statusFeedback.tone === "success"
+                ? styles.statusBannerSuccess
+                : styles.statusBannerInfo
               }`}
             role="status"
             aria-live="polite"

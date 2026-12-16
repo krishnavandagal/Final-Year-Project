@@ -30,10 +30,12 @@ export function EmailVerificationCard({
   const editEmailInputId = useId();
 
   const {
+    email,
     maskedEmail,
     draftEmail,
     setDraftEmail,
     isEditingEmail,
+    isRequestingOtp,
     emailError,
     digits,
     otpError,
@@ -94,6 +96,12 @@ export function EmailVerificationCard({
               type="email"
               value={draftEmail}
               onChange={(event) => setDraftEmail(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  void saveEditedEmail();
+                }
+              }}
               placeholder="Enter registered email"
               className={styles.editEmailInput}
               aria-invalid={Boolean(emailError)}
@@ -101,18 +109,22 @@ export function EmailVerificationCard({
             <div className={styles.editEmailActions}>
               <button
                 type="button"
-                onClick={saveEditedEmail}
+                onClick={() => void saveEditedEmail()}
                 className={styles.editEmailSave}
+                disabled={isRequestingOtp}
               >
-                Save
+                {isRequestingOtp ? "Sending..." : "Continue"}
               </button>
-              <button
-                type="button"
-                onClick={cancelEditingEmail}
-                className={styles.editEmailCancel}
-              >
-                Cancel
-              </button>
+              {email && (
+                <button
+                  type="button"
+                  onClick={cancelEditingEmail}
+                  className={styles.editEmailCancel}
+                  disabled={isRequestingOtp}
+                >
+                  Cancel
+                </button>
+              )}
             </div>
             {emailError && (
               <p className={styles.fieldErrorCentered} role="alert">

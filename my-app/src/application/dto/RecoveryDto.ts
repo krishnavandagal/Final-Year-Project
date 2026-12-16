@@ -21,8 +21,10 @@ export interface VerifyOtpRequestDto {
 
 export interface VerifyOtpResponseDto {
   status: RecoveryActionStatus;
+  statusCode?: number;
   verified: boolean;
   recoveryToken?: string;
+  attemptsRemaining?: number;
   message: string;
 }
 
@@ -31,20 +33,28 @@ export interface ResendOtpRequestDto {
 }
 
 export interface ResendOtpResponseDto {
+  success?: boolean;
   status: RecoveryActionStatus;
+  statusCode?: number;
   sent: boolean;
   cooldownSeconds?: number;
+  expiresInMinutes?: number;
+  emailDelivered?: boolean;
+  devOtp?: string;
   message: string;
 }
 
 export interface ResetPasswordRequestDto {
-  recoveryToken: string;
+  recoveryToken?: string;
+  hasVerifiedSession?: boolean;
   newPassword: string;
   confirmPassword: string;
 }
 
 export interface ResetPasswordResponseDto {
+  success?: boolean;
   status: RecoveryActionStatus;
+  statusCode?: number;
   updated: boolean;
   message: string;
   newPasswordError?: string;
