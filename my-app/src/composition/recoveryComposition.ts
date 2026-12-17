@@ -1,16 +1,20 @@
 import { IRecoveryGateway } from "@/application/interfaces/IRecoveryGateway";
+import { RequestOtpUseCase } from "@/application/use-cases/RequestOtpUseCase";
 import { ResendOtpUseCase } from "@/application/use-cases/ResendOtpUseCase";
 import { ResetPasswordUseCase } from "@/application/use-cases/ResetPasswordUseCase";
 import { VerifyOtpUseCase } from "@/application/use-cases/VerifyOtpUseCase";
+import { HttpRecoveryGateway } from "@/infrastructure/security/HttpRecoveryGateway";
 
 /**
- * Composition root factory for recovery use cases.
- * Future Infrastructure adapters implementing IRecoveryGateway can be injected here.
+ * Client-safe composition root factory for password recovery UI hooks.
  */
 export function createRecoveryUseCases(gateway?: IRecoveryGateway) {
+  const resolvedGateway = gateway ?? new HttpRecoveryGateway();
+
   return {
-    verifyOtp: new VerifyOtpUseCase(gateway),
-    resendOtp: new ResendOtpUseCase(gateway),
-    resetPassword: new ResetPasswordUseCase(gateway),
+    requestOtp: new RequestOtpUseCase(resolvedGateway),
+    verifyOtp: new VerifyOtpUseCase(resolvedGateway),
+    resendOtp: new ResendOtpUseCase(resolvedGateway),
+    resetPassword: new ResetPasswordUseCase(resolvedGateway),
   };
 }

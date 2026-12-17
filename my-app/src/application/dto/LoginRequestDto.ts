@@ -1,3 +1,4 @@
+import { AuthenticatedUserProfile } from "@/domain/entities/AuthUser";
 import { LoginFieldErrors } from "@/domain/exceptions/ValidationError";
 
 /**
@@ -19,9 +20,12 @@ export interface LoginValidationResultDto {
 }
 
 /**
- * Future authentication gateway response contract for backend integration.
+ * Authentication gateway response contract for backend integration.
  */
 export interface LoginResponseDto {
   authenticated: boolean;
+  statusCode?: number;
   message: string;
+  user?: AuthenticatedUserProfile;
+  fieldErrors?: LoginFieldErrors;
 }
