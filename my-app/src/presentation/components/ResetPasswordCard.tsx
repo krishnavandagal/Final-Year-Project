@@ -15,6 +15,7 @@ import styles from "@/presentation/styles/recovery.module.css";
 
 interface ResetPasswordCardProps {
   recoveryToken?: string;
+  hasVerifiedSession?: boolean;
   gateway?: IRecoveryGateway;
 }
 
@@ -23,6 +24,7 @@ interface ResetPasswordCardProps {
  */
 export function ResetPasswordCard({
   recoveryToken,
+  hasVerifiedSession: initialHasVerifiedSession,
   gateway,
 }: ResetPasswordCardProps) {
   const {
@@ -44,7 +46,11 @@ export function ResetPasswordCard({
     toggleConfirmPasswordVisibility,
     handleSubmit,
     closeSuccessModal,
-  } = useResetPasswordForm({ recoveryToken, gateway });
+  } = useResetPasswordForm({
+    recoveryToken,
+    hasVerifiedSession: initialHasVerifiedSession,
+    gateway,
+  });
 
   const effectiveConfirmError =
     confirmPasswordError ?? (isMismatch ? "Passwords do not match." : null);

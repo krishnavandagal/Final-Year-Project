@@ -36,16 +36,29 @@ const RESET_FEATURES: ResetFeatureItem[] = [
   },
 ];
 
-function ResetPasswordCardWithParams() {
+interface ResetPasswordViewProps {
+  hasVerifiedSession?: boolean;
+}
+
+function ResetPasswordCardWithParams({
+  hasVerifiedSession,
+}: ResetPasswordViewProps) {
   const searchParams = useSearchParams();
   const recoveryToken = searchParams.get("token") ?? undefined;
-  return <ResetPasswordCard recoveryToken={recoveryToken} />;
+  return (
+    <ResetPasswordCard
+      recoveryToken={recoveryToken}
+      hasVerifiedSession={hasVerifiedSession}
+    />
+  );
 }
 
 /**
  * Full-page Reset Password layout matching MediEdge AI design system.
  */
-export function ResetPasswordView() {
+export function ResetPasswordView({
+  hasVerifiedSession = false,
+}: ResetPasswordViewProps) {
   const leftContent = (
     <section className={styles.heroSection} aria-labelledby="reset-hero-heading">
       <div className={styles.illustrationWrap}>
@@ -81,8 +94,8 @@ export function ResetPasswordView() {
   );
 
   const rightContent = (
-    <Suspense fallback={<ResetPasswordCard />}>
-      <ResetPasswordCardWithParams />
+    <Suspense fallback={<ResetPasswordCard hasVerifiedSession={hasVerifiedSession} />}>
+      <ResetPasswordCardWithParams hasVerifiedSession={hasVerifiedSession} />
     </Suspense>
   );
 

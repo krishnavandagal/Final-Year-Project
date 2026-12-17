@@ -11,12 +11,14 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
+import { ResendOtpResponseDto } from "@/application/dto/RecoveryDto";
 import { IRecoveryGateway } from "@/application/interfaces/IRecoveryGateway";
 import { createRecoveryUseCases } from "@/composition/recoveryComposition";
 import { isValidEmailAddress, maskEmailAddress } from "@/domain/value-objects/EmailMask";
 import { OTP_LENGTH, OtpCode } from "@/domain/value-objects/OtpCode";
 
 export const INITIAL_OTP_COOLDOWN_SECONDS = 45;
+export const DEV_OTP_AUTOFILL_DELAY_MS = 2000;
 
 export interface RecoveryFeedback {
   tone: "info" | "success" | "error";
@@ -39,29 +41,101 @@ export function formatCountdown(totalSeconds: number): string {
 }
 
 /**
- * Client hook managing 6-digit OTP entry, paste, countdown resend, and email masking.
+ * Client hook managing forgot-password email entry, 6-digit OTP entry,
+ * development OTP auto-fill, countdown resend, and backend OTP verification.
  */
 export function useVerifyEmailForm(options?: UseVerifyEmailFormOptions) {
   const router = useRouter();
-  const { verifyOtp, resendOtp } = useMemo(
+  const { requestOtp, verifyOtp, resendOtp } = useMemo(
     () => createRecoveryUseCases(options?.gateway),
     [options?.gateway]
   );
 
-  const [email, setEmail] = useState(options?.initialEmail?.trim() ?? "");
-  const [draftEmail, setDraftEmail] = useState(options?.initialEmail?.trim() ?? "");
-  const [isEditingEmail, setIsEditingEmail] = useState(false);
+  const initialTrimmedEmail = options?.initialEmail?.trim() ?? "";
+  const hasValidInitialEmail = isValidEmailAddress(initialTrimmedEmail);
+
+  const [email, setEmail] = useState(hasValidInitialEmail ? initialTrimmedEmail : "");
+  const [draftEmail, setDraftEmail] = useState(initialTrimmedEmail);
+  const [isEditingEmail, setIsEditingEmail] = useState(!hasValidInitialEmail);
   const [emailError, setEmailError] = useState<string | null>(null);
+  const [isRequestingOtp, setIsRequestingOtp] = useState(false);
 
   const [digits, setDigits] = useState<string[]>(() => Array(OTP_LENGTH).fill(""));
+  const [pendingDevOtp, setPendingDevOtp] = useState<string | null>(null);
   const [otpError, setOtpError] = useState<string | null>(null);
-  const [secondsLeft, setSecondsLeft] = useState<number>(INITIAL_OTP_COOLDOWN_SECONDS);
+  const [secondsLeft, setSecondsLeft] = useState<number>(
+    hasValidInitialEmail ? INITIAL_OTP_COOLDOWN_SECONDS : 0
+  );
   const [isResending, setIsResending] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<RecoveryFeedback | null>(null);
 
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const hasRequestedInitialRef = useRef(false);
 
+  const applyOtpRequestResponse = useCallback(
+    (targetEmail: string, response: ResendOtpResponseDto) => {
+      if (response.sent) {
+        setEmail(targetEmail);
+        setDraftEmail(targetEmail);
+        setEmailError(null);
+        setIsEditingEmail(false);
+        setDigits(Array(OTP_LENGTH).fill(""));
+        setOtpError(null);
+        setSecondsLeft(response.cooldownSeconds ?? INITIAL_OTP_COOLDOWN_SECONDS);
+
+        if (response.devOtp && /^\d{6}$/.test(response.devOtp)) {
+          setPendingDevOtp(response.devOtp);
+        } else {
+          setPendingDevOtp(null);
+        }
+
+        setFeedback({
+          tone: "info",
+          message: response.message,
+        });
+        return true;
+      }
+
+      if (response.status === "rate_limited" && typeof response.cooldownSeconds === "number") {
+        setSecondsLeft(response.cooldownSeconds);
+      }
+
+      setFeedback({
+        tone: "error",
+        message: response.message,
+      });
+      return false;
+    },
+    []
+  );
+
+  // Trigger initial OTP request when arriving from /login with a valid ?email= param.
+  useEffect(() => {
+    if (!hasValidInitialEmail || hasRequestedInitialRef.current) {
+      return;
+    }
+
+    hasRequestedInitialRef.current = true;
+    setIsRequestingOtp(true);
+
+    requestOtp
+      .execute({ email: initialTrimmedEmail })
+      .then((response) => {
+        applyOtpRequestResponse(initialTrimmedEmail, response);
+      })
+      .catch(() => {
+        setFeedback({
+          tone: "error",
+          message: "Unable to generate verification code. Please try again.",
+        });
+      })
+      .finally(() => {
+        setIsRequestingOtp(false);
+      });
+  }, [applyOtpRequestResponse, hasValidInitialEmail, initialTrimmedEmail, requestOtp]);
+
+  // Countdown timer for OTP resend cooldown.
   useEffect(() => {
     if (secondsLeft <= 0) {
       return;
@@ -73,6 +147,21 @@ export function useVerifyEmailForm(options?: UseVerifyEmailFormOptions) {
 
     return () => window.clearInterval(timerId);
   }, [secondsLeft]);
+
+  // Development-only auto-fill after ~2 seconds (never auto-submits or navigates).
+  useEffect(() => {
+    if (!pendingDevOtp || !/^\d{6}$/.test(pendingDevOtp)) {
+      return;
+    }
+
+    const timerId = window.setTimeout(() => {
+      setDigits(pendingDevOtp.split(""));
+      setOtpError(null);
+      setPendingDevOtp(null);
+    }, DEV_OTP_AUTOFILL_DELAY_MS);
+
+    return () => window.clearTimeout(timerId);
+  }, [pendingDevOtp]);
 
   const maskedEmail = useMemo(() => maskEmailAddress(email), [email]);
   const formattedCountdown = useMemo(() => formatCountdown(secondsLeft), [secondsLeft]);
@@ -92,6 +181,7 @@ export function useVerifyEmailForm(options?: UseVerifyEmailFormOptions) {
   const handleDigitChange = useCallback(
     (index: number, rawValue: string) => {
       const cleaned = rawValue.replace(/\D/g, "");
+      setPendingDevOtp(null);
       setOtpError(null);
       setFeedback(null);
 
@@ -135,6 +225,7 @@ export function useVerifyEmailForm(options?: UseVerifyEmailFormOptions) {
     (index: number, event: KeyboardEvent<HTMLInputElement>) => {
       if (event.key === "Backspace") {
         event.preventDefault();
+        setPendingDevOtp(null);
         setOtpError(null);
         setFeedback(null);
 
@@ -181,6 +272,7 @@ export function useVerifyEmailForm(options?: UseVerifyEmailFormOptions) {
         return;
       }
 
+      setPendingDevOtp(null);
       setOtpError(null);
       setFeedback(null);
 
@@ -208,39 +300,50 @@ export function useVerifyEmailForm(options?: UseVerifyEmailFormOptions) {
   }, [email]);
 
   const cancelEditingEmail = useCallback(() => {
+    if (!email) {
+      return;
+    }
     setDraftEmail(email);
     setEmailError(null);
     setIsEditingEmail(false);
   }, [email]);
 
-  const saveEditedEmail = useCallback(() => {
+  const saveEditedEmail = useCallback(async () => {
+    if (isRequestingOtp) {
+      return;
+    }
+
     const trimmed = draftEmail.trim();
     if (!isValidEmailAddress(trimmed)) {
       setEmailError("Please enter a valid email address.");
       return;
     }
 
-    setEmail(trimmed);
     setEmailError(null);
-    setIsEditingEmail(false);
-    setDigits(Array(OTP_LENGTH).fill(""));
-    setOtpError(null);
-    setFeedback(
-      options?.gateway
-        ? {
-            tone: "info",
-            message: "Email updated. Request a new code when ready.",
-          }
-        : {
-            tone: "info",
-            message:
-              "Email updated for preview. Backend OTP email delivery is pending integration.",
-          }
-    );
-  }, [draftEmail, options?.gateway]);
+    setFeedback(null);
+    setIsRequestingOtp(true);
+
+    try {
+      const response = await requestOtp.execute({ email: trimmed });
+      applyOtpRequestResponse(trimmed, response);
+    } catch {
+      setFeedback({
+        tone: "error",
+        message: "Unable to request verification code. Please try again.",
+      });
+    } finally {
+      setIsRequestingOtp(false);
+    }
+  }, [applyOtpRequestResponse, draftEmail, isRequestingOtp, requestOtp]);
 
   const handleResend = useCallback(async () => {
-    if (secondsLeft > 0 || isResending) {
+    if (secondsLeft > 0 || isResending || isRequestingOtp) {
+      return;
+    }
+
+    if (!isValidEmailAddress(email)) {
+      setEmailError("Please enter a valid registered email address.");
+      setIsEditingEmail(true);
       return;
     }
 
@@ -252,13 +355,20 @@ export function useVerifyEmailForm(options?: UseVerifyEmailFormOptions) {
       const response = await resendOtp.execute({ email }, secondsLeft);
       if (response.sent) {
         setSecondsLeft(response.cooldownSeconds ?? INITIAL_OTP_COOLDOWN_SECONDS);
+        setDigits(Array(OTP_LENGTH).fill(""));
+        if (response.devOtp && /^\d{6}$/.test(response.devOtp)) {
+          setPendingDevOtp(response.devOtp);
+        }
         setFeedback({
           tone: "success",
           message: response.message,
         });
       } else {
+        if (response.status === "rate_limited" && typeof response.cooldownSeconds === "number") {
+          setSecondsLeft(response.cooldownSeconds);
+        }
         setFeedback({
-          tone: response.status === "backend_pending" ? "info" : "error",
+          tone: "error",
           message: response.message,
         });
       }
@@ -270,12 +380,12 @@ export function useVerifyEmailForm(options?: UseVerifyEmailFormOptions) {
     } finally {
       setIsResending(false);
     }
-  }, [email, isResending, resendOtp, secondsLeft]);
+  }, [email, isRequestingOtp, isResending, resendOtp, secondsLeft]);
 
   const handleSubmit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      if (isSubmitting) {
+      if (isSubmitting || isRequestingOtp) {
         return;
       }
 
@@ -291,10 +401,6 @@ export function useVerifyEmailForm(options?: UseVerifyEmailFormOptions) {
         setIsEditingEmail(true);
       } else {
         setEmailError(null);
-        if (isEditingEmail) {
-          setEmail(activeEmail);
-          setIsEditingEmail(false);
-        }
       }
 
       if (!validation.isValid) {
@@ -320,19 +426,17 @@ export function useVerifyEmailForm(options?: UseVerifyEmailFormOptions) {
           email: activeEmail,
           code: validation.sanitizedCode,
         });
-        if (result.verified && result.recoveryToken) {
-          router.push(
-            `/reset-password?token=${encodeURIComponent(result.recoveryToken)}`
-          );
-          return;
-        }
 
-        if (result.status === "backend_pending") {
+        if (result.verified) {
           router.push("/reset-password");
           return;
         }
 
-        if (result.status === "invalid_otp" || result.status === "expired_otp") {
+        if (
+          result.status === "invalid_otp" ||
+          result.status === "expired_otp" ||
+          result.status === "rate_limited"
+        ) {
           setOtpError(result.message);
         } else {
           setFeedback({
@@ -349,7 +453,17 @@ export function useVerifyEmailForm(options?: UseVerifyEmailFormOptions) {
         setIsSubmitting(false);
       }
     },
-    [digits, draftEmail, email, focusBox, isEditingEmail, isSubmitting, router, verifyOtp]
+    [
+      digits,
+      draftEmail,
+      email,
+      focusBox,
+      isEditingEmail,
+      isRequestingOtp,
+      isSubmitting,
+      router,
+      verifyOtp,
+    ]
   );
 
   return {
@@ -358,6 +472,7 @@ export function useVerifyEmailForm(options?: UseVerifyEmailFormOptions) {
     draftEmail,
     setDraftEmail,
     isEditingEmail,
+    isRequestingOtp,
     emailError,
     digits,
     otpError,

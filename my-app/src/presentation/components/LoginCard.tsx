@@ -50,7 +50,7 @@ export function LoginCard() {
         <p className={styles.cardSubtitle}>Sign in to access your hospital workspace.</p>
       </div>
 
-      <form className={styles.form} onSubmit={handleSubmit} noValidate>
+      <form className={styles.form} onSubmit={handleSubmit} noValidate autoComplete="off">
         <div className={styles.fieldGroup}>
           <label className={styles.fieldLabel} htmlFor={identifierId}>
             <UserOutlineIcon className={styles.labelIcon} />
@@ -99,7 +99,7 @@ export function LoginCard() {
               id={passwordId}
               name="password"
               type={showPassword ? "text" : "password"}
-              autoComplete="current-password"
+              autoComplete="new-password"
               value={password}
               onChange={handlePasswordChange}
               placeholder="Enter your password"
@@ -154,7 +154,9 @@ export function LoginCard() {
           <div
             className={`${styles.statusBanner} ${statusFeedback.tone === "error"
               ? styles.statusBannerError
-              : styles.statusBannerInfo
+              : statusFeedback.tone === "success"
+                ? styles.statusBannerSuccess
+                : styles.statusBannerInfo
               }`}
             role="status"
             aria-live="polite"

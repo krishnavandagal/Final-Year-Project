@@ -27,7 +27,7 @@ export class ResetPasswordUseCase {
       };
     }
 
-    if (!request.recoveryToken.trim()) {
+    if (!request.hasVerifiedSession && !request.recoveryToken?.trim()) {
       return {
         status: "unauthorized",
         updated: false,

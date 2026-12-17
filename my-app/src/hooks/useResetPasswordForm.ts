@@ -11,6 +11,7 @@ import { RecoveryFeedback } from "@/hooks/useVerifyEmailForm";
 
 export interface UseResetPasswordFormOptions {
   recoveryToken?: string;
+  hasVerifiedSession?: boolean;
   gateway?: IRecoveryGateway;
 }
 
@@ -24,7 +25,7 @@ export function useResetPasswordForm(options?: UseResetPasswordFormOptions) {
   );
 
   const recoveryToken = options?.recoveryToken?.trim() ?? "";
-  const hasVerifiedSession = Boolean(recoveryToken);
+  const hasVerifiedSession = Boolean(options?.hasVerifiedSession || recoveryToken);
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -100,6 +101,7 @@ export function useResetPasswordForm(options?: UseResetPasswordFormOptions) {
       try {
         const result = await resetPassword.execute({
           recoveryToken,
+          hasVerifiedSession,
           newPassword,
           confirmPassword,
         });
@@ -129,7 +131,7 @@ export function useResetPasswordForm(options?: UseResetPasswordFormOptions) {
         setIsSubmitting(false);
       }
     },
-    [confirmPassword, isSubmitting, newPassword, recoveryToken, resetPassword]
+    [confirmPassword, hasVerifiedSession, isSubmitting, newPassword, recoveryToken, resetPassword]
   );
 
   const closeSuccessModal = useCallback(() => {
