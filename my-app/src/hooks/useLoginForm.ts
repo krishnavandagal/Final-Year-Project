@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LoginRequestDto } from "@/application/dto/LoginRequestDto";
 import { createAuthUseCases } from "@/composition/authComposition";
 import { LoginFieldErrors, LoginFieldName } from "@/domain/exceptions/ValidationError";
+import { getDashboardPathForUser } from "@/domain/value-objects/DashboardRole";
 import { isValidEmailAddress } from "@/domain/value-objects/EmailMask";
 
 export interface LoginStatusFeedback {
@@ -119,14 +120,21 @@ export function useLoginForm(options?: UseLoginFormOptions) {
           return;
         }
 
+        const targetDashboard = result.user
+          ? getDashboardPathForUser(result.user)
+          : "/dashboard";
+
         const profileSummary = result.user
           ? `${result.user.fullName} (${result.user.roleName})`
           : "staff member";
 
         setStatusFeedback({
           tone: "success",
-          message: `Welcome, ${profileSummary}. Authentication succeeded.`,
+          message: `Welcome, ${profileSummary}. Redirecting to your workspace...`,
         });
+
+        router.push(targetDashboard);
+        router.refresh();
       } catch {
         setStatusFeedback({
           tone: "error",
@@ -136,7 +144,7 @@ export function useLoginForm(options?: UseLoginFormOptions) {
         setIsSubmitting(false);
       }
     },
-    [authGateway, identifier, options, password, rememberMe, validateLoginCredentials]
+    [authGateway, identifier, options, password, rememberMe, router, validateLoginCredentials]
   );
 
   return {
