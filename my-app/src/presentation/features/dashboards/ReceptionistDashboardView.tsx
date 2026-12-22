@@ -1,13 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AuthenticatedUserProfile } from "@/domain/entities/AuthUser";
+import {
+  InitialEmergencyOverview,
+  useEmergencyFleet,
+} from "@/hooks/useEmergencyFleet";
 import {
   RECEPTION_NOTIFICATIONS,
   RECEPTION_PENDING_TASKS,
   RECEPTION_QUEUE,
   RECEPTION_REGISTRATION_TREND,
 } from "@/lib/mock/dashboardMockData";
+import { ActiveEmergencyRequestsSection } from "@/presentation/components/dashboard/ActiveEmergencyRequestsSection";
+import { AmbulanceRequestFormSection } from "@/presentation/components/dashboard/AmbulanceRequestFormSection";
+import { AmbulanceStatusSection } from "@/presentation/components/dashboard/AmbulanceStatusSection";
 import { SparklineChart } from "@/presentation/components/dashboard/DashboardChart";
 import { DashboardFeatureCard } from "@/presentation/components/dashboard/DashboardFeatureCard";
 import {
@@ -38,6 +45,7 @@ import styles from "@/presentation/styles/dashboard.module.css";
 
 interface ReceptionistDashboardViewProps {
   user: AuthenticatedUserProfile;
+  initialEmergencyOverview: InitialEmergencyOverview;
 }
 
 const RECEPTION_NAV_ITEMS = buildRoleSidebarNav([
@@ -50,12 +58,21 @@ const RECEPTION_NAV_ITEMS = buildRoleSidebarNav([
   { id: "pending-tasks", label: "Pending Registration Tasks", icon: <ClipboardCheckIcon /> },
 ]);
 
-export function ReceptionistDashboardView({ user }: ReceptionistDashboardViewProps) {
+export function ReceptionistDashboardView({
+  user,
+  initialEmergencyOverview,
+}: ReceptionistDashboardViewProps) {
   const [activeNav, setActiveNav] = useState("dashboard");
   const [searchQuery, setSearchQuery] = useState("");
   const [queueFilter, setQueueFilter] = useState<"All" | "Waiting" | "In Progress" | "Upcoming">("All");
   const [tasks, setTasks] = useState(RECEPTION_PENDING_TASKS);
   const [modal, setModal] = useState<WorkspaceDetailModalState | null>(null);
+  const [isRegisterFormOpen, setIsRegisterFormOpen] = useState(true);
+  const registerFormRef = useRef<HTMLDivElement | null>(null);
+
+  const { requests, fleet, summary, createRequest } = useEmergencyFleet(
+    initialEmergencyOverview
+  );
 
   const filteredQueue = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -372,6 +389,36 @@ export function ReceptionistDashboardView({ user }: ReceptionistDashboardViewPro
           </div>
         </div>
       </div>
+
+      {/* Shared Emergency Requests & Ambulance Fleet Status */}
+      <div className={styles.gridAsymmetric}>
+        <ActiveEmergencyRequestsSection
+          requests={requests}
+          fleet={fleet}
+          canManage={false}
+          onOpenRegisterForm={() => {
+            setIsRegisterFormOpen(true);
+            setTimeout(() => {
+              registerFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }, 60);
+          }}
+        />
+
+        <AmbulanceStatusSection
+          fleet={fleet}
+          summary={summary}
+          canManage={false}
+        />
+      </div>
+
+      {isRegisterFormOpen && (
+        <div ref={registerFormRef}>
+          <AmbulanceRequestFormSection
+            onSubmitRequest={createRequest}
+            onCancel={() => setIsRegisterFormOpen(false)}
+          />
+        </div>
+      )}
     </DashboardLayout>
   );
 }

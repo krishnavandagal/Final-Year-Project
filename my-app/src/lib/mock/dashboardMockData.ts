@@ -178,27 +178,6 @@ export const NURSE_CARE_UPDATES = [
   { id: "cu-2", title: "New observation added", detail: "(Room 203)", time: "2h ago", tone: "purple" as const },
 ];
 
-export const AMBULANCE_NOTIFICATIONS: HeaderNotificationItem[] = [
-  {
-    id: "amb-n1",
-    title: "Trauma Dispatch Alert",
-    description: "NH-48, Near Dehu Road — Immediate response required.",
-    time: "2m ago",
-  },
-  {
-    id: "amb-n2",
-    title: "Handover Confirmed",
-    description: "Patient handed over to Emergency Room.",
-    time: "5m ago",
-  },
-];
-
-export const AMBULANCE_REQUESTS = [
-  { id: "er-1", priority: "Critical" as const, title: "Road Accident – NH-48", location: "Dehu Road", time: "2 min ago" },
-  { id: "er-2", priority: "High" as const, title: "Cardiac Emergency", location: "Pradhikaran", time: "5 min ago" },
-  { id: "er-3", priority: "Medium" as const, title: "Patient Transfer", location: "Sassoon Hospital", time: "8 min ago" },
-];
-
 export const RECEPTION_NOTIFICATIONS: HeaderNotificationItem[] = [
   {
     id: "rec-n1",

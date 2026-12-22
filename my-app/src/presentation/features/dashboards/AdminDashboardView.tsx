@@ -3,10 +3,16 @@
 import { useMemo, useState } from "react";
 import { AuthenticatedUserProfile } from "@/domain/entities/AuthUser";
 import {
+  InitialEmergencyOverview,
+  useEmergencyFleet,
+} from "@/hooks/useEmergencyFleet";
+import {
   ADMIN_NOTIFICATIONS,
   ADMIN_OVERVIEW_STATS,
   ADMIN_RECENT_ACTIVITIES,
 } from "@/lib/mock/dashboardMockData";
+import { ActiveEmergencyRequestsSection } from "@/presentation/components/dashboard/ActiveEmergencyRequestsSection";
+import { AmbulanceStatusSection } from "@/presentation/components/dashboard/AmbulanceStatusSection";
 import { DashboardFeatureCard } from "@/presentation/components/dashboard/DashboardFeatureCard";
 import {
   BedIcon,
@@ -35,6 +41,7 @@ import styles from "@/presentation/styles/dashboard.module.css";
 
 interface AdminDashboardViewProps {
   user: AuthenticatedUserProfile;
+  initialEmergencyOverview: InitialEmergencyOverview;
 }
 
 const ADMIN_NAV_ITEMS = buildRoleSidebarNav([
@@ -58,10 +65,22 @@ const OVERVIEW_ICON_MAP: Record<string, React.ReactNode> = {
   "emergency-cases": <SirenAlertIcon width={20} height={20} />,
 };
 
-export function AdminDashboardView({ user }: AdminDashboardViewProps) {
+export function AdminDashboardView({
+  user,
+  initialEmergencyOverview,
+}: AdminDashboardViewProps) {
   const [activeNav, setActiveNav] = useState("dashboard");
   const [searchQuery, setSearchQuery] = useState("");
   const [modal, setModal] = useState<WorkspaceDetailModalState | null>(null);
+  const {
+    requests,
+    fleet,
+    summary,
+    actionMessage,
+    assignAmbulance,
+    updateRequestStatus,
+    updateFleetAvailability,
+  } = useEmergencyFleet(initialEmergencyOverview);
 
   const filteredActivities = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -138,7 +157,7 @@ export function AdminDashboardView({ user }: AdminDashboardViewProps) {
           onClick={() =>
             openModuleModal(
               "Manage Accounts",
-              "Create staff accounts, assign hospital roles (Admin, Doctor, Nurse, Ambulance, Receptionist), and manage department access."
+              "Create staff accounts, assign hospital roles (Admin, Doctor, Nurse, Receptionist), and manage department access."
             )
           }
         />
@@ -308,6 +327,37 @@ export function AdminDashboardView({ user }: AdminDashboardViewProps) {
             ))}
           </div>
         </DashboardSection>
+      </div>
+
+      {/* Emergency Management & Ambulance Fleet (PostgreSQL-backed) */}
+      {actionMessage && (
+        <div
+          className={`${styles.feedbackBanner} ${
+            actionMessage.tone === "success"
+              ? styles.feedbackSuccess
+              : styles.feedbackError
+          }`}
+          role="status"
+        >
+          {actionMessage.text}
+        </div>
+      )}
+
+      <div className={styles.gridAsymmetric}>
+        <ActiveEmergencyRequestsSection
+          requests={requests}
+          fleet={fleet}
+          canManage
+          onAssignAmbulance={assignAmbulance}
+          onUpdateStatus={updateRequestStatus}
+        />
+
+        <AmbulanceStatusSection
+          fleet={fleet}
+          summary={summary}
+          canManage
+          onUpdateAvailability={updateFleetAvailability}
+        />
       </div>
     </DashboardLayout>
   );
