@@ -553,12 +553,6 @@
   justify-content: center;
 }
 
-.heroAmbulanceSvg {
-  width: 215px;
-  height: auto;
-  filter: drop-shadow(0 10px 18px rgba(8, 32, 72, 0.22));
-}
-
 /* Dashboard Content Container */
 .contentBody {
   position: relative;
@@ -1124,6 +1118,134 @@
   cursor: pointer;
 }
 
+/* Shared Emergency Requests & Ambulance Fleet Controls */
+.inlineControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fleetSummaryTop {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.fleetStatsGrid {
+  flex: 1;
+  min-width: 190px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.fleetMiniStat {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f5f9ff;
+  border: 1px solid #e3eefb;
+  display: flex;
+  flex-direction: column;
+}
+
+.emergencyForm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.formGrid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.formGrid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.formField {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.formLabel {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #143261;
+}
+
+.formInput {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid #d0e0f2;
+  background: #f9fcff;
+  color: #0b2247;
+  font-family: inherit;
+  font-size: 0.86rem;
+  outline: none;
+}
+
+.formInput:focus {
+  border-color: #0e86e6;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(14, 134, 230, 0.14);
+}
+
+.formErrorText {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #c92a3a;
+}
+
+.formActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.secondaryActionBtn {
+  border: 1px solid #c9dcf0;
+  border-radius: 999px;
+  padding: 9px 18px;
+  background: #ffffff;
+  color: #1e3a66;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.secondaryActionBtn:hover:not(:disabled) {
+  background: #f2f7fd;
+}
+
+.feedbackBanner {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.feedbackSuccess {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+}
+
+.feedbackError {
+  background: #fef1f2;
+  border: 1px solid #f7c7cc;
+  color: #9e1c2a;
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 1220px) {
   .grid7 {
@@ -1217,7 +1339,8 @@
   .grid2,
   .grid3Equal,
   .gridAsymmetric,
-  .dispatchWrap {
+  .formGrid3,
+  .formGrid2 {
     grid-template-columns: 1fr;
   }
 

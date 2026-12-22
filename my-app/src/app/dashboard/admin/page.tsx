@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireDashboardUser } from "@/composition/serverDashboardAuth";
+import { createServerEmergencyUseCases } from "@/composition/serverEmergencyComposition";
 import { AdminDashboardView } from "@/presentation/features/dashboards/AdminDashboardView";
 
 export const metadata: Metadata = {
@@ -9,5 +10,13 @@ export const metadata: Metadata = {
 
 export default async function AdminDashboardPage() {
   const user = await requireDashboardUser("admin");
-  return <AdminDashboardView user={user} />;
+  const { getEmergencyOverviewUseCase } = createServerEmergencyUseCases();
+  const initialEmergencyOverview = await getEmergencyOverviewUseCase.execute();
+
+  return (
+    <AdminDashboardView
+      user={user}
+      initialEmergencyOverview={initialEmergencyOverview}
+    />
+  );
 }

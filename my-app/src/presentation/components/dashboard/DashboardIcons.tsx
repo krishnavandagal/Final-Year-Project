@@ -263,26 +263,3 @@ export function WarningTriangleIcon(props: IconProps) {
     </svg>
   );
 }
-
-/**
- * Clean vector ambulance illustration layered over the Ambulance Staff hero banner.
- */
-export function HeroAmbulanceIllustration(props: IconProps) {
-  return (
-    <svg viewBox="0 0 220 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" {...props}>
-      <ellipse cx="110" cy="108" rx="92" ry="8" fill="#0b2d5c" fillOpacity="0.18" />
-      <rect x="26" y="34" width="122" height="62" rx="10" fill="#FFFFFF" stroke="#bfd6ee" strokeWidth="2" />
-      <path d="M148 50h32c6 0 11 4 14 10l10 18v18h-56V50z" fill="#F4F9FF" stroke="#bfd6ee" strokeWidth="2" />
-      <path d="M154 57h22l11 16h-33V57z" fill="#89cdf6" stroke="#4ea8e0" strokeWidth="1.5" />
-      <rect x="26" y="74" width="178" height="10" fill="#0ea5e9" />
-      <rect x="44" y="45" width="24" height="20" rx="4" fill="#e6f4ff" />
-      <path d="M84 44h10v24H84zM77 51h24v10H77z" fill="#ef4444" />
-      <rect x="114" y="18" width="26" height="16" rx="5" fill="#ef4444" />
-      <rect x="128" y="18" width="12" height="16" rx="5" fill="#0284c7" />
-      <circle cx="62" cy="98" r="14" fill="#1e293b" />
-      <circle cx="62" cy="98" r="6" fill="#cbd5e1" />
-      <circle cx="168" cy="98" r="14" fill="#1e293b" />
-      <circle cx="168" cy="98" r="6" fill="#cbd5e1" />
-    </svg>
-  );
-}

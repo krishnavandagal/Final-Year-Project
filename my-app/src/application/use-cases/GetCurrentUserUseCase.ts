@@ -1,6 +1,7 @@
 import { AuthenticatedUserProfile, toSafeUserProfile } from "@/domain/entities/AuthUser";
 import { ISessionRepository } from "@/domain/repositories/ISessionRepository";
 import { IUserRepository } from "@/domain/repositories/IUserRepository";
+import { resolveDashboardRole } from "@/domain/value-objects/DashboardRole";
 import { ISessionManager } from "@/application/interfaces/ISessionManager";
 
 export interface GetCurrentUserOptions {
@@ -35,7 +36,7 @@ export class GetCurrentUserUseCase {
     }
 
     const userRecord = await this.userRepository.findById(activeSession.userId);
-    if (!userRecord || !userRecord.isActive) {
+    if (!userRecord || !userRecord.isActive || !resolveDashboardRole(userRecord)) {
       return null;
     }
 

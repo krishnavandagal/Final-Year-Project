@@ -3,6 +3,7 @@ import { LoginFieldErrors } from "@/domain/exceptions/ValidationError";
 import { ISessionRepository } from "@/domain/repositories/ISessionRepository";
 import { IUserRepository } from "@/domain/repositories/IUserRepository";
 import { LoginCredentials } from "@/domain/value-objects/LoginCredentials";
+import { resolveDashboardRole } from "@/domain/value-objects/DashboardRole";
 import { LoginRequestDto } from "@/application/dto/LoginRequestDto";
 import { IPasswordVerifier } from "@/application/interfaces/IPasswordVerifier";
 import { ISessionManager } from "@/application/interfaces/ISessionManager";
@@ -93,6 +94,14 @@ export class LoginUseCase {
         success: false,
         statusCode: 403,
         message: "Please verify your email address before signing in.",
+      };
+    }
+
+    if (!resolveDashboardRole(userRecord)) {
+      return {
+        success: false,
+        statusCode: 403,
+        message: "Your assigned role is not authorized to access MediEdge AI.",
       };
     }
 

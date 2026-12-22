@@ -4,14 +4,19 @@ export type DashboardRoleKey =
   | "admin"
   | "doctor"
   | "nurse"
-  | "ambulance"
   | "receptionist";
+
+export const ALLOWED_DASHBOARD_ROLES: readonly DashboardRoleKey[] = [
+  "admin",
+  "doctor",
+  "nurse",
+  "receptionist",
+];
 
 export const DASHBOARD_ROUTES: Record<DashboardRoleKey, string> = {
   admin: "/dashboard/admin",
   doctor: "/dashboard/doctor",
   nurse: "/dashboard/nurse",
-  ambulance: "/dashboard/ambulance",
   receptionist: "/dashboard/receptionist",
 };
 
@@ -19,8 +24,6 @@ const ROLE_NAME_MAP: Record<string, DashboardRoleKey> = {
   admin: "admin",
   doctor: "doctor",
   nurse: "nurse",
-  ambulance: "ambulance",
-  "ambulance staff": "ambulance",
   receptionist: "receptionist",
 };
 
@@ -28,7 +31,6 @@ const ROLE_ID_MAP: Record<string, DashboardRoleKey> = {
   "1": "admin",
   "2": "doctor",
   "3": "nurse",
-  "4": "ambulance",
   "5": "receptionist",
 };
 
