@@ -1,34 +1,27 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { AuthenticatedUserProfile } from "@/domain/entities/AuthUser";
 import {
   DOCTOR_APPOINTMENTS,
   DOCTOR_CONSULT_TREND,
-  DOCTOR_NOTIFICATIONS,
   DOCTOR_PATIENT_TREND,
   DOCTOR_RECENT_ACTIVITY,
 } from "@/lib/mock/dashboardMockData";
 import { SparklineChart } from "@/presentation/components/dashboard/DashboardChart";
 import {
-  BuildingDeptIcon,
   CalendarIcon,
   ChartBarsIcon,
   ChatBotIcon,
   ClockIcon,
-  CopilotSparkIcon,
   DocumentRecordsIcon,
   PatientsGroupIcon,
-  SirenAlertIcon,
   StethoscopeIcon,
 } from "@/presentation/components/dashboard/DashboardIcons";
-import {
-  DashboardLayout,
-  WorkspaceDetailModalState,
-} from "@/presentation/components/dashboard/DashboardLayout";
+import { WorkspaceDetailModalState } from "@/presentation/components/dashboard/DashboardLayout";
 import { DashboardSection } from "@/presentation/components/dashboard/DashboardSection";
-import { buildRoleSidebarNav } from "@/presentation/components/dashboard/sidebarNavigation";
 import { DashboardStatCard } from "@/presentation/components/dashboard/DashboardStatCard";
+import { DoctorWorkspaceShell } from "@/presentation/features/dashboards/doctor/DoctorWorkspaceShell";
 import {
   ArrowRightIcon,
   ShieldCheckSolidIcon,
@@ -39,24 +32,11 @@ interface DoctorDashboardViewProps {
   user: AuthenticatedUserProfile;
 }
 
-const DOCTOR_NAV_ITEMS = buildRoleSidebarNav([
-  { id: "ai-copilot", label: "AI Copilot (Read Only)", icon: <CopilotSparkIcon /> },
-  { id: "my-patients", label: "My Patients", icon: <PatientsGroupIcon /> },
-  { id: "patient-records", label: "Patient Records", icon: <DocumentRecordsIcon /> },
-  { id: "appointments", label: "Appointments", icon: <CalendarIcon /> },
-  { id: "department-info", label: "Department Info", icon: <BuildingDeptIcon /> },
-  { id: "emergency-guide", label: "Emergency Guide", icon: <SirenAlertIcon /> },
-  { id: "my-reports", label: "My Reports", icon: <ChartBarsIcon /> },
-]);
-
 export function DoctorDashboardView({ user }: DoctorDashboardViewProps) {
-  const [activeNav, setActiveNav] = useState("dashboard");
-  const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"All" | "In Progress" | "Upcoming">("All");
-  const [modal, setModal] = useState<WorkspaceDetailModalState | null>(null);
 
-  const filteredAppointments = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+  const filterAppointments = (query: string) => {
+    const q = query.trim().toLowerCase();
     return DOCTOR_APPOINTMENTS.filter((apt) => {
       const matchesStatus = statusFilter === "All" || apt.status === statusFilter;
       const matchesQuery =
@@ -65,37 +45,27 @@ export function DoctorDashboardView({ user }: DoctorDashboardViewProps) {
         apt.department.toLowerCase().includes(q);
       return matchesStatus && matchesQuery;
     });
-  }, [searchQuery, statusFilter]);
-
-  const openModal = (title: string, description: string, details?: string[]) => {
-    setModal({ title, description, details });
   };
 
   return (
-    <DashboardLayout
+    <DoctorWorkspaceShell
       user={user}
-      navItems={DOCTOR_NAV_ITEMS}
-      activeNavId={activeNav}
-      onSelectNav={(id) => {
-        setActiveNav(id);
-        if (id !== "dashboard") {
-          const item = DOCTOR_NAV_ITEMS.find((n) => n.id === id);
-          openModal(
-            item?.label ?? "Doctor Workspace",
-            `Signed in as Dr. ${user.fullName} (${user.departmentName}). This section is ready for clinical API integration.`
-          );
-        }
-      }}
-      searchPlaceholder="Search anything..."
-      searchQuery={searchQuery}
-      onSearchChange={setSearchQuery}
-      notifications={DOCTOR_NOTIFICATIONS}
       heroHeading={`Welcome Back, Dr. ${user.fullName}!`}
       heroSubtitle="Smarter healthcare. Better patient care."
       heroStatus="You're all set for today's consultations."
-      activeModal={modal}
-      onCloseModal={() => setModal(null)}
     >
+      {({ searchQuery, openModal: openShellModal }) => {
+        const filteredAppointments = filterAppointments(searchQuery);
+        const openModal = (
+          title: string,
+          description: string,
+          details?: string[]
+        ) => {
+          openShellModal({ title, description, details } as WorkspaceDetailModalState);
+        };
+
+        return (
+          <>
       {/* Overlapping Quick Access Cards */}
       <div className={`${styles.grid4} ${styles.overlapRow}`}>
         <DashboardStatCard
@@ -332,6 +302,9 @@ export function DoctorDashboardView({ user }: DoctorDashboardViewProps) {
           <StethoscopeIcon width={54} height={54} style={{ color: "#0891b2", opacity: 0.45, flexShrink: 0 }} />
         </div>
       </div>
-    </DashboardLayout>
+          </>
+        );
+      }}
+    </DoctorWorkspaceShell>
   );
 }

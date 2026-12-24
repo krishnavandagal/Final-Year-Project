@@ -4,6 +4,7 @@ import styles from "@/presentation/styles/dashboard.module.css";
 
 interface DashboardSectionProps {
   title: string;
+  subtitle?: string;
   badgeCount?: number;
   actionLabel?: string;
   onAction?: () => void;
@@ -17,6 +18,7 @@ interface DashboardSectionProps {
  */
 export function DashboardSection({
   title,
+  subtitle,
   badgeCount,
   actionLabel,
   onAction,
@@ -43,6 +45,7 @@ export function DashboardSection({
           </button>
         )}
       </div>
+      {subtitle && <p className={styles.sectionSubtitle}>{subtitle}</p>}
       {children}
     </section>
   );
