@@ -9,10 +9,10 @@ import {
   ReceptionistRegistrationStatus,
 } from "@/lib/mock/receptionistWorkspaceMockData";
 import {
-  CloseXIcon,
   PatientsGroupIcon,
   UserPlusIcon,
 } from "@/presentation/components/dashboard/DashboardIcons";
+import { DashboardModal } from "@/presentation/components/dashboard/DashboardModal";
 import { DashboardSection } from "@/presentation/components/dashboard/DashboardSection";
 import { DashboardStatCard } from "@/presentation/components/dashboard/DashboardStatCard";
 import { ReceptionistWorkspaceShell } from "@/presentation/features/dashboards/receptionist/ReceptionistWorkspaceShell";
@@ -664,38 +664,23 @@ export function ReceptionistPatientRegistrationView({
               </div>
             </DashboardSection>
 
-            {viewingPatient && (
-              <div
-                className={styles.modalBackdrop}
-                role="dialog"
-                aria-modal="true"
-                aria-label="Registered Patient Summary"
-                onClick={() => setViewingPatient(null)}
-              >
-                <div
-                  className={styles.modalPanel}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className={styles.modalHeader}>
-                    <div>
-                      <h3 className={styles.modalTitle}>
-                        {viewingPatient.fullName} ({viewingPatient.patientId})
-                      </h3>
-                      <p className={styles.sectionSubtitle}>
-                        {viewingPatient.assignedDepartment} ·{" "}
-                        {viewingPatient.registrationStatus}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      aria-label="Close registration details"
-                      onClick={() => setViewingPatient(null)}
-                    >
-                      <CloseXIcon width={16} height={16} />
-                    </button>
-                  </div>
-
+            <DashboardModal
+              open={Boolean(viewingPatient)}
+              title={
+                viewingPatient
+                  ? `${viewingPatient.fullName} (${viewingPatient.patientId})`
+                  : ""
+              }
+              subtitle={
+                viewingPatient
+                  ? `${viewingPatient.assignedDepartment} · ${viewingPatient.registrationStatus}`
+                  : undefined
+              }
+              ariaLabel="Registered Patient Summary"
+              onClose={() => setViewingPatient(null)}
+            >
+              {viewingPatient && (
+                <>
                   <div className={styles.infoGrid2}>
                     <div className={styles.infoTile}>
                       <div className={styles.infoTileLabel}>DOB / Age / Blood</div>
@@ -735,9 +720,9 @@ export function ReceptionistPatientRegistrationView({
                       {viewingPatient.medicalHistory}
                     </div>
                   </div>
-                </div>
-              </div>
-            )}
+                </>
+              )}
+            </DashboardModal>
           </>
         );
       }}

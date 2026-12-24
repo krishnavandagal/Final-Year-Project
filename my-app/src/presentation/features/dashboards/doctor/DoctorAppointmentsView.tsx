@@ -10,9 +10,9 @@ import {
 import {
   CalendarIcon,
   ClockIcon,
-  CloseXIcon,
   PatientsGroupIcon,
 } from "@/presentation/components/dashboard/DashboardIcons";
+import { DashboardModal } from "@/presentation/components/dashboard/DashboardModal";
 import { DashboardSection } from "@/presentation/components/dashboard/DashboardSection";
 import { DashboardStatCard } from "@/presentation/components/dashboard/DashboardStatCard";
 import { ShieldCheckSolidIcon } from "@/presentation/components/icons/MediEdgeIcons";
@@ -346,39 +346,23 @@ export function DoctorAppointmentsView({ user }: DoctorAppointmentsViewProps) {
               </div>
             </DashboardSection>
 
-            {selectedAppointment && (
-              <div
-                className={styles.modalBackdrop}
-                role="dialog"
-                aria-modal="true"
-                aria-label="Appointment Patient Details"
-                onClick={() => setSelectedAppointment(null)}
-              >
-                <div
-                  className={styles.modalPanel}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className={styles.modalHeader}>
-                    <div>
-                      <h3 className={styles.modalTitle}>
-                        {selectedAppointment.patientName} (
-                        {selectedAppointment.patientId})
-                      </h3>
-                      <p className={styles.sectionSubtitle}>
-                        {selectedAppointment.id} ·{" "}
-                        {selectedAppointment.visitType}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      aria-label="Close appointment details"
-                      onClick={() => setSelectedAppointment(null)}
-                    >
-                      <CloseXIcon width={16} height={16} />
-                    </button>
-                  </div>
-
+            <DashboardModal
+              open={Boolean(selectedAppointment)}
+              title={
+                selectedAppointment
+                  ? `${selectedAppointment.patientName} (${selectedAppointment.patientId})`
+                  : ""
+              }
+              subtitle={
+                selectedAppointment
+                  ? `${selectedAppointment.id} · ${selectedAppointment.visitType}`
+                  : undefined
+              }
+              ariaLabel="Appointment Patient Details"
+              onClose={() => setSelectedAppointment(null)}
+            >
+              {selectedAppointment && (
+                <>
                   <div className={styles.infoGrid2}>
                     <div className={styles.infoTile}>
                       <div className={styles.infoTileLabel}>Date & Time</div>
@@ -416,77 +400,61 @@ export function DoctorAppointmentsView({ user }: DoctorAppointmentsViewProps) {
                       Notes: {selectedAppointment.notes}
                     </div>
                   </div>
-                </div>
-              </div>
-            )}
+                </>
+              )}
+            </DashboardModal>
 
-            {rescheduleTarget && (
-              <div
-                className={styles.modalBackdrop}
-                role="dialog"
-                aria-modal="true"
-                aria-label="Reschedule Appointment"
-                onClick={() => setRescheduleTarget(null)}
-              >
-                <div
-                  className={styles.modalPanel}
-                  onClick={(e) => e.stopPropagation()}
+            <DashboardModal
+              open={Boolean(rescheduleTarget)}
+              title={
+                rescheduleTarget
+                  ? `Reschedule ${rescheduleTarget.patientName}`
+                  : ""
+              }
+              ariaLabel="Reschedule Appointment"
+              onClose={() => setRescheduleTarget(null)}
+            >
+              {rescheduleTarget && (
+                <form
+                  onSubmit={handleConfirmReschedule}
+                  className={styles.listStack}
                 >
-                  <div className={styles.modalHeader}>
-                    <h3 className={styles.modalTitle}>
-                      Reschedule {rescheduleTarget.patientName}
-                    </h3>
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      aria-label="Close reschedule modal"
-                      onClick={() => setRescheduleTarget(null)}
-                    >
-                      <CloseXIcon width={16} height={16} />
-                    </button>
+                  <div className={styles.formGrid2}>
+                    <div className={styles.formField}>
+                      <label className={styles.formLabel}>New Date</label>
+                      <input
+                        type="date"
+                        className={styles.formInput}
+                        value={rescheduleDate}
+                        onChange={(e) => setRescheduleDate(e.target.value)}
+                      />
+                    </div>
+                    <div className={styles.formField}>
+                      <label className={styles.formLabel}>New Time Slot</label>
+                      <input
+                        className={styles.formInput}
+                        placeholder="e.g. 11:30 AM"
+                        value={rescheduleTime}
+                        onChange={(e) => setRescheduleTime(e.target.value)}
+                      />
+                    </div>
                   </div>
 
-                  <form
-                    onSubmit={handleConfirmReschedule}
-                    className={styles.listStack}
-                  >
-                    <div className={styles.formGrid2}>
-                      <div className={styles.formField}>
-                        <label className={styles.formLabel}>New Date</label>
-                        <input
-                          type="date"
-                          className={styles.formInput}
-                          value={rescheduleDate}
-                          onChange={(e) => setRescheduleDate(e.target.value)}
-                        />
-                      </div>
-                      <div className={styles.formField}>
-                        <label className={styles.formLabel}>New Time Slot</label>
-                        <input
-                          className={styles.formInput}
-                          placeholder="e.g. 11:30 AM"
-                          value={rescheduleTime}
-                          onChange={(e) => setRescheduleTime(e.target.value)}
-                        />
-                      </div>
-                    </div>
-
-                    <div className={styles.formActions}>
-                      <button
-                        type="button"
-                        className={styles.secondaryActionBtn}
-                        onClick={() => setRescheduleTarget(null)}
-                      >
-                        Cancel
-                      </button>
-                      <button type="submit" className={styles.primaryActionBtn}>
-                        Confirm Reschedule
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              </div>
-            )}
+                  <div className={styles.formActions}>
+                    <button
+                      type="button"
+                      className={styles.secondaryActionBtn}
+                      onClick={() => setRescheduleTarget(null)}
+                    >
+                      Cancel
+                    </button>
+                    <button type="submit" className={styles.primaryActionBtn}>
+                      Confirm Reschedule
+                    </button>
+                  </div>
+                </form>
+              )}
+            </DashboardModal>
           </>
         );
       }}

@@ -2,12 +2,13 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { createServerAuthUseCases } from "@/composition/serverAuthComposition";
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
     const {
       logoutUseCase,
       sessionCookieName,
       buildSessionCookieOptions,
+      isHttpsRequest,
     } = createServerAuthUseCases();
 
     const cookieStore = await cookies();
@@ -23,7 +24,11 @@ export async function POST() {
       { status: 200 }
     );
 
-    response.cookies.set(sessionCookieName, "", buildSessionCookieOptions(0));
+    response.cookies.set(
+      sessionCookieName,
+      "",
+      buildSessionCookieOptions(0, isHttpsRequest(request))
+    );
     return response;
   } catch (error) {
     console.error(

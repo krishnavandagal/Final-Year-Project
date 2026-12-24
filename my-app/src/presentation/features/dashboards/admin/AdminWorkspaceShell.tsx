@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useMemo, useState } from "react";
+import { ReactNode, useCallback, useDeferredValue, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AuthenticatedUserProfile } from "@/domain/entities/AuthUser";
 import { ADMIN_NOTIFICATIONS } from "@/lib/mock/dashboardMockData";
@@ -18,23 +18,27 @@ import {
 } from "@/presentation/components/dashboard/DashboardLayout";
 import { buildRoleSidebarNav } from "@/presentation/components/dashboard/sidebarNavigation";
 
-export const ADMIN_SIDEBAR_NAV_ITEMS = buildRoleSidebarNav([
-  { id: "ai-copilot", label: "AI Copilot", icon: <CopilotSparkIcon /> },
-  { id: "patient-records", label: "Patient Records", icon: <DocumentRecordsIcon /> },
-  { id: "departments", label: "Departments", icon: <BuildingDeptIcon /> },
-  { id: "staff-management", label: "Staff Management", icon: <PatientsGroupIcon /> },
-  { id: "reports", label: "Reports & Analytics", icon: <ChartBarsIcon /> },
-  { id: "settings", label: "System Settings", icon: <SettingsGearIcon /> },
-]);
-
 const ADMIN_ROUTE_MAP: Record<string, string> = {
   dashboard: "/dashboard/admin",
+  "ai-chatbot": "/dashboard/ai-chatbot",
   "patient-records": "/dashboard/admin/patient-records",
   departments: "/dashboard/admin/departments",
   "staff-management": "/dashboard/admin/staff-management",
   settings: "/dashboard/admin/system-settings",
   profile: "/dashboard/admin/profile",
 };
+
+export const ADMIN_SIDEBAR_NAV_ITEMS = buildRoleSidebarNav(
+  [
+    { id: "ai-copilot", label: "AI Copilot", icon: <CopilotSparkIcon /> },
+    { id: "patient-records", label: "Patient Records", icon: <DocumentRecordsIcon /> },
+    { id: "departments", label: "Departments", icon: <BuildingDeptIcon /> },
+    { id: "staff-management", label: "Staff Management", icon: <PatientsGroupIcon /> },
+    { id: "reports", label: "Reports & Analytics", icon: <ChartBarsIcon /> },
+    { id: "settings", label: "System Settings", icon: <SettingsGearIcon /> },
+  ],
+  ADMIN_ROUTE_MAP
+);
 
 export interface WorkspaceShellRenderContext {
   searchQuery: string;
@@ -52,6 +56,9 @@ interface AdminWorkspaceShellProps {
 }
 
 function resolveAdminActiveNavId(pathname: string): string {
+  if (pathname.startsWith("/dashboard/ai-chatbot")) {
+    return "ai-chatbot";
+  }
   if (pathname.startsWith("/dashboard/admin/patient-records")) {
     return "patient-records";
   }
@@ -81,6 +88,7 @@ export function AdminWorkspaceShell({
   const router = useRouter();
   const pathname = usePathname();
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [activeModal, setActiveModal] =
     useState<WorkspaceDetailModalState | null>(null);
 
@@ -89,56 +97,63 @@ export function AdminWorkspaceShell({
     [pathname]
   );
 
-  const handleSelectNav = (id: string) => {
-    const targetRoute = ADMIN_ROUTE_MAP[id];
-    if (targetRoute) {
-      if (pathname !== targetRoute) {
-        router.push(targetRoute);
+  const handleCloseModal = useCallback(() => {
+    setActiveModal(null);
+  }, []);
+
+  const handleSelectNav = useCallback(
+    (id: string) => {
+      const targetRoute = ADMIN_ROUTE_MAP[id];
+      if (targetRoute) {
+        if (pathname !== targetRoute) {
+          router.push(targetRoute);
+        }
+        return;
       }
-      return;
-    }
 
-    if (id === "ai-chatbot") {
-      setActiveModal({
-        title: "MediEdge AI Chatbot",
-        description:
-          "Ask hospital operational questions, inspect shift summaries, or draft administrative notices using local offline inference.",
-        details: [
-          "Connected to Local Ollama Runtime (Offline Ready)",
-          "Role Scope: Administrator Full Operational Context",
-          "Zero external patient data transmission",
-        ],
-      });
-      return;
-    }
+      if (id === "ai-chatbot") {
+        setActiveModal({
+          title: "MediEdge AI Chatbot",
+          description:
+            "Ask hospital operational questions, inspect shift summaries, or draft administrative notices using local offline inference.",
+          details: [
+            "Connected to Local Ollama Runtime (Offline Ready)",
+            "Role Scope: Administrator Full Operational Context",
+            "Zero external patient data transmission",
+          ],
+        });
+        return;
+      }
 
-    if (id === "ai-copilot") {
-      setActiveModal({
-        title: "MediEdge AI Copilot",
-        description:
-          "Real-time operational intelligence across bed occupancy, department load, and emergency response readiness.",
-        details: [
-          "Bed Utilization: 45 occupied / 180 available (25% active)",
-          "High-load Department: Emergency & Trauma (12 active cases)",
-          "Recommended Action: Keep 2 surge beds on standby in Ward B",
-        ],
-      });
-      return;
-    }
+      if (id === "ai-copilot") {
+        setActiveModal({
+          title: "MediEdge AI Copilot",
+          description:
+            "Real-time operational intelligence across bed occupancy, department load, and emergency response readiness.",
+          details: [
+            "Bed Utilization: 45 occupied / 180 available (25% active)",
+            "High-load Department: Emergency & Trauma (12 active cases)",
+            "Recommended Action: Keep 2 surge beds on standby in Ward B",
+          ],
+        });
+        return;
+      }
 
-    if (id === "reports") {
-      setActiveModal({
-        title: "Reports & Analytics",
-        description:
-          "Daily administrative reporting across patient admissions, department utilization, and staffing coverage.",
-        details: [
-          "Daily Admissions: 38 patients registered today",
-          "Average OPD Wait Time: 14 minutes",
-          "Staff Shift Compliance: 98.4% active coverage",
-        ],
-      });
-    }
-  };
+      if (id === "reports") {
+        setActiveModal({
+          title: "Reports & Analytics",
+          description:
+            "Daily administrative reporting across patient admissions, department utilization, and staffing coverage.",
+          details: [
+            "Daily Admissions: 38 patients registered today",
+            "Average OPD Wait Time: 14 minutes",
+            "Staff Shift Compliance: 98.4% active coverage",
+          ],
+        });
+      }
+    },
+    [pathname, router]
+  );
 
   return (
     <DashboardLayout
@@ -154,10 +169,10 @@ export function AdminWorkspaceShell({
       heroSubtitle={heroSubtitle}
       heroStatus={heroStatus}
       activeModal={activeModal}
-      onCloseModal={() => setActiveModal(null)}
+      onCloseModal={handleCloseModal}
     >
       {children({
-        searchQuery,
+        searchQuery: deferredSearchQuery,
         setSearchQuery,
         openModal: setActiveModal,
       })}

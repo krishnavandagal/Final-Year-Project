@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useMemo, useState } from "react";
+import { ReactNode, useCallback, useDeferredValue, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AuthenticatedUserProfile } from "@/domain/entities/AuthUser";
 import { DOCTOR_NOTIFICATIONS } from "@/lib/mock/dashboardMockData";
@@ -15,18 +15,22 @@ import {
 } from "@/presentation/components/dashboard/DashboardLayout";
 import { buildRoleSidebarNav } from "@/presentation/components/dashboard/sidebarNavigation";
 
-export const DOCTOR_SIDEBAR_NAV_ITEMS = buildRoleSidebarNav([
-  { id: "ai-copilot", label: "AI Copilot (Read Only)", icon: <CopilotSparkIcon /> },
-  { id: "my-patients", label: "My Patients", icon: <PatientsGroupIcon /> },
-  { id: "appointments", label: "Appointments", icon: <CalendarIcon /> },
-]);
-
 const DOCTOR_ROUTE_MAP: Record<string, string> = {
   dashboard: "/dashboard/doctor",
+  "ai-chatbot": "/dashboard/ai-chatbot",
   "my-patients": "/dashboard/doctor/my-patients",
   appointments: "/dashboard/doctor/appointments",
   profile: "/dashboard/doctor/profile",
 };
+
+export const DOCTOR_SIDEBAR_NAV_ITEMS = buildRoleSidebarNav(
+  [
+    { id: "ai-copilot", label: "AI Copilot (Read Only)", icon: <CopilotSparkIcon /> },
+    { id: "my-patients", label: "My Patients", icon: <PatientsGroupIcon /> },
+    { id: "appointments", label: "Appointments", icon: <CalendarIcon /> },
+  ],
+  DOCTOR_ROUTE_MAP
+);
 
 export interface DoctorShellRenderContext {
   searchQuery: string;
@@ -44,6 +48,9 @@ interface DoctorWorkspaceShellProps {
 }
 
 function resolveDoctorActiveNavId(pathname: string): string {
+  if (pathname.startsWith("/dashboard/ai-chatbot")) {
+    return "ai-chatbot";
+  }
   if (pathname.startsWith("/dashboard/doctor/my-patients")) {
     return "my-patients";
   }
@@ -67,6 +74,7 @@ export function DoctorWorkspaceShell({
   const router = useRouter();
   const pathname = usePathname();
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [activeModal, setActiveModal] =
     useState<WorkspaceDetailModalState | null>(null);
 
@@ -79,42 +87,49 @@ export function DoctorWorkspaceShell({
     ? user.fullName
     : `Dr. ${user.fullName}`;
 
-  const handleSelectNav = (id: string) => {
-    const targetRoute = DOCTOR_ROUTE_MAP[id];
-    if (targetRoute) {
-      if (pathname !== targetRoute) {
-        router.push(targetRoute);
+  const handleCloseModal = useCallback(() => {
+    setActiveModal(null);
+  }, []);
+
+  const handleSelectNav = useCallback(
+    (id: string) => {
+      const targetRoute = DOCTOR_ROUTE_MAP[id];
+      if (targetRoute) {
+        if (pathname !== targetRoute) {
+          router.push(targetRoute);
+        }
+        return;
       }
-      return;
-    }
 
-    if (id === "ai-chatbot") {
-      setActiveModal({
-        title: "MediEdge AI Chatbot",
-        description:
-          "Query clinical guidelines, medication interaction references, and shift handoff summaries offline.",
-        details: [
-          "Connected to Local Ollama Runtime (Offline Ready)",
-          "Role Scope: Attending Physician Clinical Support",
-          "All patient context stays on local hospital network",
-        ],
-      });
-      return;
-    }
+      if (id === "ai-chatbot") {
+        setActiveModal({
+          title: "MediEdge AI Chatbot",
+          description:
+            "Query clinical guidelines, medication interaction references, and shift handoff summaries offline.",
+          details: [
+            "Connected to Local Ollama Runtime (Offline Ready)",
+            "Role Scope: Attending Physician Clinical Support",
+            "All patient context stays on local hospital network",
+          ],
+        });
+        return;
+      }
 
-    if (id === "ai-copilot") {
-      setActiveModal({
-        title: "AI Copilot (Read Only)",
-        description:
-          "Read-only AI synthesis of assigned patient vitals trends, pending lab reviews, and consultation priorities.",
-        details: [
-          "Priority Review: Michael Chen (PAT-2405) — Telemetry rate recovery",
-          "Monitoring: Aarav Kulkarni (PAT-2401) — Post-stabilization ECG",
-          "Today's Schedule: 3 consultations queued",
-        ],
-      });
-    }
-  };
+      if (id === "ai-copilot") {
+        setActiveModal({
+          title: "AI Copilot (Read Only)",
+          description:
+            "Read-only AI synthesis of assigned patient vitals trends, pending lab reviews, and consultation priorities.",
+          details: [
+            "Priority Review: Michael Chen (PAT-2405) — Telemetry rate recovery",
+            "Monitoring: Aarav Kulkarni (PAT-2401) — Post-stabilization ECG",
+            "Today's Schedule: 3 consultations queued",
+          ],
+        });
+      }
+    },
+    [pathname, router]
+  );
 
   return (
     <DashboardLayout
@@ -130,10 +145,10 @@ export function DoctorWorkspaceShell({
       heroSubtitle={heroSubtitle}
       heroStatus={heroStatus}
       activeModal={activeModal}
-      onCloseModal={() => setActiveModal(null)}
+      onCloseModal={handleCloseModal}
     >
       {children({
-        searchQuery,
+        searchQuery: deferredSearchQuery,
         setSearchQuery,
         openModal: setActiveModal,
       })}

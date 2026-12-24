@@ -206,6 +206,7 @@ export function AdminDashboardView({
           fleet={fleet}
           summary={summary}
           canManage
+          viewAllHref="/dashboard/admin#active-emergency-requests"
           className={styles.equalHeightCard}
           onUpdateAvailability={updateFleetAvailability}
         />
@@ -225,13 +226,15 @@ export function AdminDashboardView({
         </div>
       )}
 
-      <ActiveEmergencyRequestsSection
-        requests={requests}
-        fleet={fleet}
-        canManage
-        onAssignAmbulance={assignAmbulance}
-        onUpdateStatus={updateRequestStatus}
-      />
+      <div id="active-emergency-requests">
+        <ActiveEmergencyRequestsSection
+          requests={requests}
+          fleet={fleet}
+          canManage
+          onAssignAmbulance={assignAmbulance}
+          onUpdateStatus={updateRequestStatus}
+        />
+      </div>
           </>
         );
       }}

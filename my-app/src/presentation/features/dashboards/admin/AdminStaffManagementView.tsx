@@ -11,10 +11,10 @@ import {
 } from "@/lib/mock/adminManagementMockData";
 import {
   BuildingDeptIcon,
-  CloseXIcon,
   PatientsGroupIcon,
   StethoscopeIcon,
 } from "@/presentation/components/dashboard/DashboardIcons";
+import { DashboardModal } from "@/presentation/components/dashboard/DashboardModal";
 import { DashboardSection } from "@/presentation/components/dashboard/DashboardSection";
 import { DashboardStatCard } from "@/presentation/components/dashboard/DashboardStatCard";
 import { AdminWorkspaceShell } from "@/presentation/features/dashboards/admin/AdminWorkspaceShell";
@@ -455,115 +455,75 @@ export function AdminStaffManagementView({
               </div>
             </DashboardSection>
 
-            {selectedStaff && (
-              <div
-                className={styles.modalBackdrop}
-                role="dialog"
-                aria-modal="true"
-                aria-label="Staff Profile"
-                onClick={() => setSelectedStaff(null)}
-              >
-                <div
-                  className={styles.modalPanel}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className={styles.modalHeader}>
-                    <div>
-                      <h3 className={styles.modalTitle}>
-                        {selectedStaff.fullName}
-                      </h3>
-                      <p className={styles.sectionSubtitle}>
-                        {selectedStaff.employeeId} · {selectedStaff.role}
-                      </p>
+            <DashboardModal
+              open={Boolean(selectedStaff)}
+              title={selectedStaff?.fullName ?? ""}
+              subtitle={
+                selectedStaff
+                  ? `${selectedStaff.employeeId} · ${selectedStaff.role}`
+                  : undefined
+              }
+              ariaLabel="Staff Profile"
+              onClose={() => setSelectedStaff(null)}
+            >
+              {selectedStaff && (
+                <div className={styles.infoGrid2}>
+                  <div className={styles.infoTile}>
+                    <div className={styles.infoTileLabel}>Email Address</div>
+                    <div className={styles.infoTileValue}>
+                      {selectedStaff.email}
                     </div>
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      aria-label="Close staff profile"
-                      onClick={() => setSelectedStaff(null)}
-                    >
-                      <CloseXIcon width={16} height={16} />
-                    </button>
                   </div>
-
-                  <div className={styles.infoGrid2}>
-                    <div className={styles.infoTile}>
-                      <div className={styles.infoTileLabel}>Email Address</div>
-                      <div className={styles.infoTileValue}>
-                        {selectedStaff.email}
-                      </div>
+                  <div className={styles.infoTile}>
+                    <div className={styles.infoTileLabel}>Contact Number</div>
+                    <div className={styles.infoTileValue}>
+                      {selectedStaff.contactNumber}
                     </div>
-                    <div className={styles.infoTile}>
-                      <div className={styles.infoTileLabel}>Contact Number</div>
-                      <div className={styles.infoTileValue}>
-                        {selectedStaff.contactNumber}
-                      </div>
+                  </div>
+                  <div className={styles.infoTile}>
+                    <div className={styles.infoTileLabel}>Department</div>
+                    <div className={styles.infoTileValue}>
+                      {selectedStaff.department}
                     </div>
-                    <div className={styles.infoTile}>
-                      <div className={styles.infoTileLabel}>Department</div>
-                      <div className={styles.infoTileValue}>
-                        {selectedStaff.department}
-                      </div>
+                  </div>
+                  <div className={styles.infoTile}>
+                    <div className={styles.infoTileLabel}>Account Status</div>
+                    <div className={styles.infoTileValue}>
+                      {selectedStaff.status}
                     </div>
-                    <div className={styles.infoTile}>
-                      <div className={styles.infoTileLabel}>Account Status</div>
-                      <div className={styles.infoTileValue}>
-                        {selectedStaff.status}
-                      </div>
+                  </div>
+                  <div className={styles.infoTile}>
+                    <div className={styles.infoTileLabel}>Shift Schedule</div>
+                    <div className={styles.infoTileValue}>
+                      {selectedStaff.shift}
                     </div>
-                    <div className={styles.infoTile}>
-                      <div className={styles.infoTileLabel}>Shift Schedule</div>
-                      <div className={styles.infoTileValue}>
-                        {selectedStaff.shift}
-                      </div>
-                    </div>
-                    <div className={styles.infoTile}>
-                      <div className={styles.infoTileLabel}>Joined Date</div>
-                      <div className={styles.infoTileValue}>
-                        {selectedStaff.joinedDate}
-                      </div>
+                  </div>
+                  <div className={styles.infoTile}>
+                    <div className={styles.infoTileLabel}>Joined Date</div>
+                    <div className={styles.infoTileValue}>
+                      {selectedStaff.joinedDate}
                     </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
+            </DashboardModal>
 
-            {formOpen && (
-              <div
-                className={styles.modalBackdrop}
-                role="dialog"
-                aria-modal="true"
-                aria-label={editingId ? "Update Staff Account" : "Add Staff Account"}
-                onClick={() => setFormOpen(false)}
-              >
-                <div
-                  className={styles.modalPanel}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className={styles.modalHeader}>
-                    <div>
-                      <h3 className={styles.modalTitle}>
-                        {editingId
-                          ? `Update Staff (${editingId})`
-                          : "Add New Staff Account"}
-                      </h3>
-                      {!editingId && (
-                        <p className={styles.sectionSubtitle}>
-                          Auto-generated Employee ID: {nextEmployeeId}
-                        </p>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      aria-label="Close staff form"
-                      onClick={() => setFormOpen(false)}
-                    >
-                      <CloseXIcon width={16} height={16} />
-                    </button>
-                  </div>
-
-                  <form onSubmit={handleSaveStaff} className={styles.listStack}>
+            <DashboardModal
+              open={formOpen}
+              title={
+                editingId
+                  ? `Update Staff (${editingId})`
+                  : "Add New Staff Account"
+              }
+              subtitle={
+                !editingId
+                  ? `Auto-generated Employee ID: ${nextEmployeeId}`
+                  : undefined
+              }
+              ariaLabel={editingId ? "Update Staff Account" : "Add Staff Account"}
+              onClose={() => setFormOpen(false)}
+            >
+              <form onSubmit={handleSaveStaff} className={styles.listStack}>
                     <div className={styles.formGrid2}>
                       <div className={styles.formField}>
                         <label className={styles.formLabel}>Employee ID</label>
@@ -688,42 +648,18 @@ export function AdminStaffManagementView({
                         {editingId ? "Save Changes" : "Create Account"}
                       </button>
                     </div>
-                  </form>
-                </div>
-              </div>
-            )}
+              </form>
+            </DashboardModal>
 
-            {roleModalOpen && (
-              <div
-                className={styles.modalBackdrop}
-                role="dialog"
-                aria-modal="true"
-                aria-label="Manage and Add Staff Roles"
-                onClick={() => setRoleModalOpen(false)}
-              >
-                <div
-                  className={styles.modalPanel}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className={styles.modalHeader}>
-                    <div>
-                      <h3 className={styles.modalTitle}>Add & View Roles</h3>
-                      <p className={styles.sectionSubtitle}>
-                        Frontend role preview — core backend RBAC remains Admin, Doctor, Nurse, and Receptionist.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      aria-label="Close role modal"
-                      onClick={() => setRoleModalOpen(false)}
-                    >
-                      <CloseXIcon width={16} height={16} />
-                    </button>
-                  </div>
-
-                  <form
-                    onSubmit={(e) => {
+            <DashboardModal
+              open={roleModalOpen}
+              title="Add & View Roles"
+              subtitle="Frontend role preview — core backend RBAC remains Admin, Doctor, Nurse, and Receptionist."
+              ariaLabel="Manage and Add Staff Roles"
+              onClose={() => setRoleModalOpen(false)}
+            >
+              <form
+                onSubmit={(e) => {
                       e.preventDefault();
                       const trimmedName = newRoleName.trim();
                       const trimmedDesc = newRoleDescription.trim();
@@ -841,9 +777,7 @@ export function AdminStaffManagementView({
                       ))}
                     </div>
                   </div>
-                </div>
-              </div>
-            )}
+            </DashboardModal>
           </>
         );
       }}

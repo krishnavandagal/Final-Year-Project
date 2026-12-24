@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
+import { useMemo, useState } from "react";
 import { AuthenticatedUserProfile } from "@/domain/entities/AuthUser";
 import {
   INITIAL_NURSE_ASSIGNED_PATIENTS,
@@ -10,11 +9,11 @@ import {
 } from "@/lib/mock/nurseWorkspaceMockData";
 import {
   BedIcon,
-  CloseXIcon,
   PatientsGroupIcon,
   PulseMiniIcon,
   StethoscopeIcon,
 } from "@/presentation/components/dashboard/DashboardIcons";
+import { DashboardModal } from "@/presentation/components/dashboard/DashboardModal";
 import { DashboardSection } from "@/presentation/components/dashboard/DashboardSection";
 import { DashboardStatCard } from "@/presentation/components/dashboard/DashboardStatCard";
 import { NurseWorkspaceShell } from "@/presentation/features/dashboards/nurse/NurseWorkspaceShell";
@@ -38,25 +37,6 @@ export function NurseAssignedPatientsView({
   >("All");
   const [selectedPatient, setSelectedPatient] =
     useState<NurseAssignedPatient | null>(null);
-
-  useEffect(() => {
-    if (!selectedPatient) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setSelectedPatient(null);
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [selectedPatient]);
 
   const summary = useMemo(() => {
     const total = INITIAL_NURSE_ASSIGNED_PATIENTS.length;
@@ -220,193 +200,174 @@ export function NurseAssignedPatientsView({
               </div>
             </DashboardSection>
 
-            {selectedPatient &&
-              typeof document !== "undefined" &&
-              createPortal(
-                <div
-                  className={styles.modalBackdrop}
-                  role="dialog"
-                  aria-modal="true"
-                  aria-label="Assigned Patient Details"
-                  onClick={() => setSelectedPatient(null)}
-                >
-                  <div
-                    className={styles.modalPanelWide}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <div className={styles.modalHeaderSticky}>
-                      <div>
-                        <h3 className={styles.modalTitle}>
-                          {selectedPatient.fullName} ({selectedPatient.patientId})
-                        </h3>
-                        <p className={styles.sectionSubtitle}>
-                          {selectedPatient.roomBed} · {selectedPatient.department} ·{" "}
-                          {selectedPatient.doctorName}
-                        </p>
+            <DashboardModal
+              open={Boolean(selectedPatient)}
+              title={
+                selectedPatient
+                  ? `${selectedPatient.fullName} (${selectedPatient.patientId})`
+                  : ""
+              }
+              subtitle={
+                selectedPatient
+                  ? `${selectedPatient.roomBed} · ${selectedPatient.department} · ${selectedPatient.doctorName}`
+                  : undefined
+              }
+              ariaLabel="Assigned Patient Details"
+              wide
+              onClose={() => setSelectedPatient(null)}
+            >
+              {selectedPatient && (
+                <>
+                  <div className={styles.infoGrid2}>
+                    <div className={styles.infoTile}>
+                      <div className={styles.infoTileLabel}>Age & Gender</div>
+                      <div className={styles.infoTileValue}>
+                        {selectedPatient.age} yrs · {selectedPatient.gender}
                       </div>
-                      <button
-                        type="button"
-                        className={styles.modalCloseBtn}
-                        aria-label="Close patient details"
-                        onClick={() => setSelectedPatient(null)}
-                      >
-                        <CloseXIcon width={16} height={16} />
-                      </button>
                     </div>
-
-                    <div className={styles.modalScrollBody}>
-                      <div className={styles.infoGrid2}>
-                        <div className={styles.infoTile}>
-                          <div className={styles.infoTileLabel}>Age & Gender</div>
-                          <div className={styles.infoTileValue}>
-                            {selectedPatient.age} yrs · {selectedPatient.gender}
-                          </div>
-                        </div>
-                        <div className={styles.infoTile}>
-                          <div className={styles.infoTileLabel}>Contact Number</div>
-                          <div className={styles.infoTileValue}>
-                            {selectedPatient.contactNumber}
-                          </div>
-                        </div>
-                        <div className={styles.infoTile}>
-                          <div className={styles.infoTileLabel}>Room & Bed</div>
-                          <div className={styles.infoTileValue}>
-                            {selectedPatient.roomBed}
-                          </div>
-                        </div>
-                        <div className={styles.infoTile}>
-                          <div className={styles.infoTileLabel}>
-                            Doctor & Department
-                          </div>
-                          <div className={styles.infoTileValue}>
-                            {selectedPatient.doctorName} ·{" "}
-                            {selectedPatient.department}
-                          </div>
-                        </div>
-                        <div className={styles.infoTile}>
-                          <div className={styles.infoTileLabel}>Admission Date</div>
-                          <div className={styles.infoTileValue}>
-                            {selectedPatient.admissionDate}
-                          </div>
-                        </div>
-                        <div className={styles.infoTile}>
-                          <div className={styles.infoTileLabel}>Health Status</div>
-                          <div className={styles.infoTileValue}>
-                            <span
-                              className={`${styles.badge} ${
-                                STATUS_BADGE_MAP[selectedPatient.status]
-                              }`}
-                            >
-                              {selectedPatient.status}
-                            </span>
-                          </div>
-                        </div>
+                    <div className={styles.infoTile}>
+                      <div className={styles.infoTileLabel}>Contact Number</div>
+                      <div className={styles.infoTileValue}>
+                        {selectedPatient.contactNumber}
                       </div>
-
-                      <div className={styles.subMutedBox}>
-                        <div
-                          className={styles.infoTileLabel}
-                          style={{ marginBottom: 8 }}
+                    </div>
+                    <div className={styles.infoTile}>
+                      <div className={styles.infoTileLabel}>Room & Bed</div>
+                      <div className={styles.infoTileValue}>
+                        {selectedPatient.roomBed}
+                      </div>
+                    </div>
+                    <div className={styles.infoTile}>
+                      <div className={styles.infoTileLabel}>
+                        Doctor & Department
+                      </div>
+                      <div className={styles.infoTileValue}>
+                        {selectedPatient.doctorName} ·{" "}
+                        {selectedPatient.department}
+                      </div>
+                    </div>
+                    <div className={styles.infoTile}>
+                      <div className={styles.infoTileLabel}>Admission Date</div>
+                      <div className={styles.infoTileValue}>
+                        {selectedPatient.admissionDate}
+                      </div>
+                    </div>
+                    <div className={styles.infoTile}>
+                      <div className={styles.infoTileLabel}>Health Status</div>
+                      <div className={styles.infoTileValue}>
+                        <span
+                          className={`${styles.badge} ${
+                            STATUS_BADGE_MAP[selectedPatient.status]
+                          }`}
                         >
-                          Latest Vitals ({selectedPatient.latestVitals.recordedAt})
-                        </div>
-                        <div className={styles.infoGrid2}>
-                          <div className={styles.listSecondary}>
-                            BP:{" "}
-                            <strong>
-                              {selectedPatient.latestVitals.bloodPressure}
-                            </strong>
-                          </div>
-                          <div className={styles.listSecondary}>
-                            Temp:{" "}
-                            <strong>
-                              {selectedPatient.latestVitals.temperature}
-                            </strong>
-                          </div>
-                          <div className={styles.listSecondary}>
-                            Pulse:{" "}
-                            <strong>{selectedPatient.latestVitals.pulse}</strong>
-                          </div>
-                          <div className={styles.listSecondary}>
-                            SpO2:{" "}
-                            <strong>
-                              {selectedPatient.latestVitals.oxygenLevel}
-                            </strong>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className={styles.infoGrid2}>
-                        <div className={styles.subMutedBox}>
-                          <div
-                            className={styles.infoTileLabel}
-                            style={{ marginBottom: 8 }}
-                          >
-                            Allergies
-                          </div>
-                          <div className={styles.chipList}>
-                            {selectedPatient.allergies.map((a) => (
-                              <span
-                                key={a}
-                                className={`${styles.chipItem} ${
-                                  a !== "None known" ? styles.chipDanger : ""
-                                }`}
-                              >
-                                {a}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className={styles.subMutedBox}>
-                          <div
-                            className={styles.infoTileLabel}
-                            style={{ marginBottom: 8 }}
-                          >
-                            Existing Conditions
-                          </div>
-                          <div className={styles.chipList}>
-                            {selectedPatient.existingConditions.map((c) => (
-                              <span key={c} className={styles.chipItem}>
-                                {c}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className={styles.subMutedBox}>
-                        <div className={styles.infoTileLabel}>
-                          Diagnosis & Treatment Plan
-                        </div>
-                        <div className={styles.listPrimary} style={{ marginTop: 6 }}>
-                          {selectedPatient.currentDiagnosis}
-                        </div>
-                        <div className={styles.listSecondary} style={{ marginTop: 6 }}>
-                          {selectedPatient.treatmentPlan}
-                        </div>
-                      </div>
-
-                      <div>
-                        <div
-                          className={styles.infoTileLabel}
-                          style={{ marginBottom: 8 }}
-                        >
-                          Medical History
-                        </div>
-                        <div className={styles.listStack}>
-                          {selectedPatient.medicalHistory.map((item, idx) => (
-                            <div key={idx} className={styles.subMutedBox}>
-                              <div className={styles.listSecondary}>{item}</div>
-                            </div>
-                          ))}
-                        </div>
+                          {selectedPatient.status}
+                        </span>
                       </div>
                     </div>
                   </div>
-                </div>,
-                document.body
+
+                  <div className={styles.subMutedBox}>
+                    <div
+                      className={styles.infoTileLabel}
+                      style={{ marginBottom: 8 }}
+                    >
+                      Latest Vitals ({selectedPatient.latestVitals.recordedAt})
+                    </div>
+                    <div className={styles.infoGrid2}>
+                      <div className={styles.listSecondary}>
+                        BP:{" "}
+                        <strong>
+                          {selectedPatient.latestVitals.bloodPressure}
+                        </strong>
+                      </div>
+                      <div className={styles.listSecondary}>
+                        Temp:{" "}
+                        <strong>
+                          {selectedPatient.latestVitals.temperature}
+                        </strong>
+                      </div>
+                      <div className={styles.listSecondary}>
+                        Pulse:{" "}
+                        <strong>{selectedPatient.latestVitals.pulse}</strong>
+                      </div>
+                      <div className={styles.listSecondary}>
+                        SpO2:{" "}
+                        <strong>
+                          {selectedPatient.latestVitals.oxygenLevel}
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={styles.infoGrid2}>
+                    <div className={styles.subMutedBox}>
+                      <div
+                        className={styles.infoTileLabel}
+                        style={{ marginBottom: 8 }}
+                      >
+                        Allergies
+                      </div>
+                      <div className={styles.chipList}>
+                        {selectedPatient.allergies.map((a) => (
+                          <span
+                            key={a}
+                            className={`${styles.chipItem} ${
+                              a !== "None known" ? styles.chipDanger : ""
+                            }`}
+                          >
+                            {a}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className={styles.subMutedBox}>
+                      <div
+                        className={styles.infoTileLabel}
+                        style={{ marginBottom: 8 }}
+                      >
+                        Existing Conditions
+                      </div>
+                      <div className={styles.chipList}>
+                        {selectedPatient.existingConditions.map((c) => (
+                          <span key={c} className={styles.chipItem}>
+                            {c}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={styles.subMutedBox}>
+                    <div className={styles.infoTileLabel}>
+                      Diagnosis & Treatment Plan
+                    </div>
+                    <div className={styles.listPrimary} style={{ marginTop: 6 }}>
+                      {selectedPatient.currentDiagnosis}
+                    </div>
+                    <div className={styles.listSecondary} style={{ marginTop: 6 }}>
+                      {selectedPatient.treatmentPlan}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div
+                      className={styles.infoTileLabel}
+                      style={{ marginBottom: 8 }}
+                    >
+                      Medical History
+                    </div>
+                    <div className={styles.listStack}>
+                      {selectedPatient.medicalHistory.map((item, idx) => (
+                        <div key={idx} className={styles.subMutedBox}>
+                          <div className={styles.listSecondary}>{item}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
               )}
+            </DashboardModal>
           </>
         );
       }}

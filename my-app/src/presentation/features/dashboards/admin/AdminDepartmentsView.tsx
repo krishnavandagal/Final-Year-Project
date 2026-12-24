@@ -10,10 +10,10 @@ import {
 import {
   BedIcon,
   BuildingDeptIcon,
-  CloseXIcon,
   PatientsGroupIcon,
   StethoscopeIcon,
 } from "@/presentation/components/dashboard/DashboardIcons";
+import { DashboardModal } from "@/presentation/components/dashboard/DashboardModal";
 import { DashboardSection } from "@/presentation/components/dashboard/DashboardSection";
 import { DashboardStatCard } from "@/presentation/components/dashboard/DashboardStatCard";
 import { AdminWorkspaceShell } from "@/presentation/features/dashboards/admin/AdminWorkspaceShell";
@@ -323,37 +323,22 @@ export function AdminDepartmentsView({ user }: AdminDepartmentsViewProps) {
               </div>
             </DashboardSection>
 
-            {selectedDept && (
-              <div
-                className={styles.modalBackdrop}
-                role="dialog"
-                aria-modal="true"
-                aria-label="Department Details"
-                onClick={() => setSelectedDept(null)}
-              >
-                <div
-                  className={styles.modalPanel}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className={styles.modalHeader}>
-                    <div>
-                      <h3 className={styles.modalTitle}>
-                        {selectedDept.name} ({selectedDept.code})
-                      </h3>
-                      <p className={styles.sectionSubtitle}>
-                        {selectedDept.location} · {selectedDept.contactExtension}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      aria-label="Close department details"
-                      onClick={() => setSelectedDept(null)}
-                    >
-                      <CloseXIcon width={16} height={16} />
-                    </button>
-                  </div>
-
+            <DashboardModal
+              open={Boolean(selectedDept)}
+              title={
+                selectedDept ? `${selectedDept.name} (${selectedDept.code})` : ""
+              }
+              subtitle={
+                selectedDept
+                  ? `${selectedDept.location} · ${selectedDept.contactExtension}`
+                  : undefined
+              }
+              ariaLabel="Department Details"
+              wide
+              onClose={() => setSelectedDept(null)}
+            >
+              {selectedDept && (
+                <>
                   <p className={styles.modalText}>{selectedDept.description}</p>
 
                   <div className={styles.infoGrid2}>
@@ -427,160 +412,138 @@ export function AdminDepartmentsView({ user }: AdminDepartmentsViewProps) {
                       )}
                     </div>
                   </div>
-                </div>
-              </div>
-            )}
+                </>
+              )}
+            </DashboardModal>
 
-            {formOpen && (
-              <div
-                className={styles.modalBackdrop}
-                role="dialog"
-                aria-modal="true"
-                aria-label={editingId ? "Edit Department" : "Add Department"}
-                onClick={() => setFormOpen(false)}
-              >
-                <div
-                  className={styles.modalPanel}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className={styles.modalHeader}>
-                    <h3 className={styles.modalTitle}>
-                      {editingId ? "Update Department" : "Add New Department"}
-                    </h3>
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      aria-label="Close department form"
-                      onClick={() => setFormOpen(false)}
-                    >
-                      <CloseXIcon width={16} height={16} />
-                    </button>
+            <DashboardModal
+              open={formOpen}
+              title={editingId ? "Update Department" : "Add New Department"}
+              ariaLabel={editingId ? "Edit Department" : "Add Department"}
+              onClose={() => setFormOpen(false)}
+            >
+              <form onSubmit={handleSaveDepartment} className={styles.listStack}>
+                <div className={styles.formGrid2}>
+                  <div className={styles.formField}>
+                    <label className={styles.formLabel}>Department Code *</label>
+                    <input
+                      className={styles.formInput}
+                      placeholder="e.g. CARD-01"
+                      value={form.code}
+                      onChange={(e) =>
+                        setForm((p) => ({ ...p, code: e.target.value }))
+                      }
+                    />
                   </div>
-
-                  <form onSubmit={handleSaveDepartment} className={styles.listStack}>
-                    <div className={styles.formGrid2}>
-                      <div className={styles.formField}>
-                        <label className={styles.formLabel}>Department Code *</label>
-                        <input
-                          className={styles.formInput}
-                          placeholder="e.g. CARD-01"
-                          value={form.code}
-                          onChange={(e) =>
-                            setForm((p) => ({ ...p, code: e.target.value }))
-                          }
-                        />
-                      </div>
-                      <div className={styles.formField}>
-                        <label className={styles.formLabel}>Department Name *</label>
-                        <input
-                          className={styles.formInput}
-                          placeholder="e.g. Cardiology"
-                          value={form.name}
-                          onChange={(e) =>
-                            setForm((p) => ({ ...p, name: e.target.value }))
-                          }
-                        />
-                      </div>
-                    </div>
-
-                    <div className={styles.formGrid2}>
-                      <div className={styles.formField}>
-                        <label className={styles.formLabel}>
-                          Head of Department *
-                        </label>
-                        <input
-                          className={styles.formInput}
-                          placeholder="e.g. Dr. Arvind Sharma"
-                          value={form.headOfDepartment}
-                          onChange={(e) =>
-                            setForm((p) => ({
-                              ...p,
-                              headOfDepartment: e.target.value,
-                            }))
-                          }
-                        />
-                      </div>
-                      <div className={styles.formField}>
-                        <label className={styles.formLabel}>Total Beds</label>
-                        <input
-                          type="number"
-                          min={0}
-                          className={styles.formInput}
-                          value={form.totalBeds}
-                          onChange={(e) =>
-                            setForm((p) => ({ ...p, totalBeds: e.target.value }))
-                          }
-                        />
-                      </div>
-                    </div>
-
-                    <div className={styles.formGrid2}>
-                      <div className={styles.formField}>
-                        <label className={styles.formLabel}>Location</label>
-                        <input
-                          className={styles.formInput}
-                          placeholder="Block A • Floor 2"
-                          value={form.location}
-                          onChange={(e) =>
-                            setForm((p) => ({ ...p, location: e.target.value }))
-                          }
-                        />
-                      </div>
-                      <div className={styles.formField}>
-                        <label className={styles.formLabel}>
-                          Contact Extension
-                        </label>
-                        <input
-                          className={styles.formInput}
-                          placeholder="Ext. 2104"
-                          value={form.contactExtension}
-                          onChange={(e) =>
-                            setForm((p) => ({
-                              ...p,
-                              contactExtension: e.target.value,
-                            }))
-                          }
-                        />
-                      </div>
-                    </div>
-
-                    <div className={styles.formField}>
-                      <label className={styles.formLabel}>Description</label>
-                      <textarea
-                        className={styles.formTextarea}
-                        rows={3}
-                        placeholder="Department clinical scope and operational summary..."
-                        value={form.description}
-                        onChange={(e) =>
-                          setForm((p) => ({ ...p, description: e.target.value }))
-                        }
-                      />
-                    </div>
-
-                    {formError && (
-                      <div
-                        className={`${styles.feedbackBanner} ${styles.feedbackError}`}
-                      >
-                        {formError}
-                      </div>
-                    )}
-
-                    <div className={styles.formActions}>
-                      <button
-                        type="button"
-                        className={styles.secondaryActionBtn}
-                        onClick={() => setFormOpen(false)}
-                      >
-                        Cancel
-                      </button>
-                      <button type="submit" className={styles.primaryActionBtn}>
-                        {editingId ? "Save Changes" : "Create Department"}
-                      </button>
-                    </div>
-                  </form>
+                  <div className={styles.formField}>
+                    <label className={styles.formLabel}>Department Name *</label>
+                    <input
+                      className={styles.formInput}
+                      placeholder="e.g. Cardiology"
+                      value={form.name}
+                      onChange={(e) =>
+                        setForm((p) => ({ ...p, name: e.target.value }))
+                      }
+                    />
+                  </div>
                 </div>
-              </div>
-            )}
+
+                <div className={styles.formGrid2}>
+                  <div className={styles.formField}>
+                    <label className={styles.formLabel}>
+                      Head of Department *
+                    </label>
+                    <input
+                      className={styles.formInput}
+                      placeholder="e.g. Dr. Arvind Sharma"
+                      value={form.headOfDepartment}
+                      onChange={(e) =>
+                        setForm((p) => ({
+                          ...p,
+                          headOfDepartment: e.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                  <div className={styles.formField}>
+                    <label className={styles.formLabel}>Total Beds</label>
+                    <input
+                      type="number"
+                      min={0}
+                      className={styles.formInput}
+                      value={form.totalBeds}
+                      onChange={(e) =>
+                        setForm((p) => ({ ...p, totalBeds: e.target.value }))
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className={styles.formGrid2}>
+                  <div className={styles.formField}>
+                    <label className={styles.formLabel}>Location</label>
+                    <input
+                      className={styles.formInput}
+                      placeholder="Block A • Floor 2"
+                      value={form.location}
+                      onChange={(e) =>
+                        setForm((p) => ({ ...p, location: e.target.value }))
+                      }
+                    />
+                  </div>
+                  <div className={styles.formField}>
+                    <label className={styles.formLabel}>
+                      Contact Extension
+                    </label>
+                    <input
+                      className={styles.formInput}
+                      placeholder="Ext. 2104"
+                      value={form.contactExtension}
+                      onChange={(e) =>
+                        setForm((p) => ({
+                          ...p,
+                          contactExtension: e.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className={styles.formField}>
+                  <label className={styles.formLabel}>Description</label>
+                  <textarea
+                    className={styles.formTextarea}
+                    rows={3}
+                    placeholder="Department clinical scope and operational summary..."
+                    value={form.description}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, description: e.target.value }))
+                    }
+                  />
+                </div>
+
+                {formError && (
+                  <div
+                    className={`${styles.feedbackBanner} ${styles.feedbackError}`}
+                  >
+                    {formError}
+                  </div>
+                )}
+
+                <div className={styles.formActions}>
+                  <button
+                    type="button"
+                    className={styles.secondaryActionBtn}
+                    onClick={() => setFormOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className={styles.primaryActionBtn}>
+                    {editingId ? "Save Changes" : "Create Department"}
+                  </button>
+                </div>
+              </form>
+            </DashboardModal>
           </>
         );
       }}

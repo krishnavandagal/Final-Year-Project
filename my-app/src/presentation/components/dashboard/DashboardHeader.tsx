@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { AuthenticatedUserProfile } from "@/domain/entities/AuthUser";
 import {
   MenuHamburgerIcon,
@@ -28,7 +29,7 @@ interface DashboardHeaderProps {
 /**
  * Reusable top bar with search input, notification bell, and profile avatar menu.
  */
-export function DashboardHeader({
+export const DashboardHeader = memo(function DashboardHeader({
   user,
   searchPlaceholder = "Search anything...",
   searchQuery,
@@ -77,4 +78,4 @@ export function DashboardHeader({
       </div>
     </header>
   );
-}
+});

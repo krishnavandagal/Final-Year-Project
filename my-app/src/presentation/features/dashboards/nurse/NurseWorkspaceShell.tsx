@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useMemo, useState } from "react";
+import { ReactNode, useCallback, useDeferredValue, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AuthenticatedUserProfile } from "@/domain/entities/AuthUser";
 import { NURSE_NOTIFICATIONS } from "@/lib/mock/dashboardMockData";
@@ -16,37 +16,41 @@ import {
 import { buildRoleSidebarNav } from "@/presentation/components/dashboard/sidebarNavigation";
 import { ShieldCheckSolidIcon } from "@/presentation/components/icons/MediEdgeIcons";
 
-export const NURSE_SIDEBAR_NAV_ITEMS = buildRoleSidebarNav([
-  {
-    id: "assigned-patients",
-    label: "Assigned Patients",
-    icon: <PatientsGroupIcon />,
-  },
-  {
-    id: "nursing-tasks",
-    label: "Nursing Tasks",
-    icon: <ClipboardCheckIcon />,
-  },
-  {
-    id: "medication-schedule",
-    label: "Medication Schedule",
-    icon: <PillIcon />,
-  },
-  {
-    id: "care-updates",
-    label: "Patient Care Updates",
-    icon: <ShieldCheckSolidIcon />,
-  },
-]);
-
 const NURSE_ROUTE_MAP: Record<string, string> = {
   dashboard: "/dashboard/nurse",
+  "ai-chatbot": "/dashboard/ai-chatbot",
   "assigned-patients": "/dashboard/nurse/assigned-patients",
   "nursing-tasks": "/dashboard/nurse/nursing-tasks",
   "medication-schedule": "/dashboard/nurse/medication-schedule",
   "care-updates": "/dashboard/nurse/patient-care-updates",
   profile: "/dashboard/nurse/profile",
 };
+
+export const NURSE_SIDEBAR_NAV_ITEMS = buildRoleSidebarNav(
+  [
+    {
+      id: "assigned-patients",
+      label: "Assigned Patients",
+      icon: <PatientsGroupIcon />,
+    },
+    {
+      id: "nursing-tasks",
+      label: "Nursing Tasks",
+      icon: <ClipboardCheckIcon />,
+    },
+    {
+      id: "medication-schedule",
+      label: "Medication Schedule",
+      icon: <PillIcon />,
+    },
+    {
+      id: "care-updates",
+      label: "Patient Care Updates",
+      icon: <ShieldCheckSolidIcon />,
+    },
+  ],
+  NURSE_ROUTE_MAP
+);
 
 export interface NurseShellRenderContext {
   searchQuery: string;
@@ -64,6 +68,9 @@ interface NurseWorkspaceShellProps {
 }
 
 function resolveNurseActiveNavId(pathname: string): string {
+  if (pathname.startsWith("/dashboard/ai-chatbot")) {
+    return "ai-chatbot";
+  }
   if (pathname.startsWith("/dashboard/nurse/assigned-patients")) {
     return "assigned-patients";
   }
@@ -93,6 +100,7 @@ export function NurseWorkspaceShell({
   const router = useRouter();
   const pathname = usePathname();
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [activeModal, setActiveModal] =
     useState<WorkspaceDetailModalState | null>(null);
 
@@ -105,28 +113,35 @@ export function NurseWorkspaceShell({
     ? user.fullName
     : `Nurse ${user.fullName}`;
 
-  const handleSelectNav = (id: string) => {
-    const targetRoute = NURSE_ROUTE_MAP[id];
-    if (targetRoute) {
-      if (pathname !== targetRoute) {
-        router.push(targetRoute);
-      }
-      return;
-    }
+  const handleCloseModal = useCallback(() => {
+    setActiveModal(null);
+  }, []);
 
-    if (id === "ai-chatbot") {
-      setActiveModal({
-        title: "MediEdge AI Chatbot",
-        description:
-          "Offline nursing care assistant for ward protocols, medication administration checks, and shift handoff summaries.",
-        details: [
-          "Connected to Local Ollama Runtime (Offline Ready)",
-          `Role Scope: ${nurseDisplayName} (${user.departmentName})`,
-          "Zero external patient data transmission",
-        ],
-      });
-    }
-  };
+  const handleSelectNav = useCallback(
+    (id: string) => {
+      const targetRoute = NURSE_ROUTE_MAP[id];
+      if (targetRoute) {
+        if (pathname !== targetRoute) {
+          router.push(targetRoute);
+        }
+        return;
+      }
+
+      if (id === "ai-chatbot") {
+        setActiveModal({
+          title: "MediEdge AI Chatbot",
+          description:
+            "Offline nursing care assistant for ward protocols, medication administration checks, and shift handoff summaries.",
+          details: [
+            "Connected to Local Ollama Runtime (Offline Ready)",
+            `Role Scope: ${nurseDisplayName} (${user.departmentName})`,
+            "Zero external patient data transmission",
+          ],
+        });
+      }
+    },
+    [nurseDisplayName, pathname, router, user.departmentName]
+  );
 
   return (
     <DashboardLayout
@@ -142,10 +157,10 @@ export function NurseWorkspaceShell({
       heroSubtitle={heroSubtitle}
       heroStatus={heroStatus}
       activeModal={activeModal}
-      onCloseModal={() => setActiveModal(null)}
+      onCloseModal={handleCloseModal}
     >
       {children({
-        searchQuery,
+        searchQuery: deferredSearchQuery,
         setSearchQuery,
         openModal: setActiveModal,
       })}

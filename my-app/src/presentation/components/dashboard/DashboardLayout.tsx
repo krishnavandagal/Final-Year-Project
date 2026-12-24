@@ -6,11 +6,11 @@ import { AuthenticatedUserProfile } from "@/domain/entities/AuthUser";
 import { createAuthUseCases } from "@/composition/authComposition";
 import { DashboardHeader } from "@/presentation/components/dashboard/DashboardHeader";
 import { DashboardHero } from "@/presentation/components/dashboard/DashboardHero";
+import { DashboardModal } from "@/presentation/components/dashboard/DashboardModal";
 import {
   DashboardSidebar,
   SidebarNavItem,
 } from "@/presentation/components/dashboard/DashboardSidebar";
-import { CloseXIcon } from "@/presentation/components/dashboard/DashboardIcons";
 import { HeaderNotificationItem } from "@/presentation/components/dashboard/NotificationPanel";
 import styles from "@/presentation/styles/dashboard.module.css";
 
@@ -62,6 +62,7 @@ export function DashboardLayout({
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [profileOpenPathname, setProfileOpenPathname] = useState<string | null>(null);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const isProfileMenuOpen = profileOpenPathname === pathname;
 
@@ -73,12 +74,30 @@ export function DashboardLayout({
   );
 
   const handleLogout = useCallback(async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
     setProfileOpenPathname(null);
-    const { authGateway } = createAuthUseCases();
-    await authGateway.signOut();
-    router.push("/login");
-    router.refresh();
-  }, [router]);
+    try {
+      const { authGateway } = createAuthUseCases();
+      await authGateway.signOut();
+      router.replace("/login");
+    } finally {
+      setIsLoggingOut(false);
+    }
+  }, [isLoggingOut, router]);
+
+  const handleBeforeNavigate = useCallback(() => {
+    setProfileOpenPathname(null);
+  }, []);
+
+  const handleCloseMobile = useCallback(() => {
+    setIsMobileMenuOpen(false);
+  }, []);
+
+  const handleOpenMobileMenu = useCallback(() => {
+    setProfileOpenPathname(null);
+    setIsMobileMenuOpen(true);
+  }, []);
 
   const handleSelectNav = useCallback(
     (id: string) => {
@@ -88,14 +107,20 @@ export function DashboardLayout({
     [onSelectNav]
   );
 
+  const handleSelectProfile = useCallback(() => {
+    handleSelectNav("profile");
+  }, [handleSelectNav]);
+
   return (
     <div className={styles.shell}>
       <DashboardSidebar
         items={navItems}
         activeId={activeNavId}
         isOpenMobile={isMobileMenuOpen}
+        isLoggingOut={isLoggingOut}
         onSelect={handleSelectNav}
-        onCloseMobile={() => setIsMobileMenuOpen(false)}
+        onBeforeNavigate={handleBeforeNavigate}
+        onCloseMobile={handleCloseMobile}
         onLogout={handleLogout}
       />
 
@@ -106,13 +131,10 @@ export function DashboardLayout({
           searchQuery={searchQuery}
           notifications={notifications}
           onSearchChange={onSearchChange}
-          onOpenMobileMenu={() => {
-            setProfileOpenPathname(null);
-            setIsMobileMenuOpen(true);
-          }}
+          onOpenMobileMenu={handleOpenMobileMenu}
           isProfileMenuOpen={isProfileMenuOpen}
           onProfileMenuOpenChange={handleProfileMenuOpenChange}
-          onSelectProfile={() => handleSelectNav("profile")}
+          onSelectProfile={handleSelectProfile}
           onLogout={handleLogout}
         />
 
@@ -126,32 +148,18 @@ export function DashboardLayout({
         <main className={styles.contentBody}>{children}</main>
       </div>
 
-      {activeModal && (
-        <div
-          className={styles.modalBackdrop}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="workspace-modal-title"
-        >
-          <div className={styles.modalPanel}>
-            <div className={styles.modalHeader}>
-              <h3 id="workspace-modal-title" className={styles.sectionTitle}>
-                {activeModal.title}
-              </h3>
-              <button
-                type="button"
-                className={styles.modalCloseBtn}
-                onClick={onCloseModal}
-                aria-label="Close dialog"
-              >
-                <CloseXIcon width={16} height={16} />
-              </button>
-            </div>
+      <DashboardModal
+        open={Boolean(activeModal)}
+        title={activeModal?.title ?? ""}
+        onClose={onCloseModal}
+      >
+        {activeModal && (
+          <>
             <p className={styles.listSecondary} style={{ fontSize: "0.9rem", lineHeight: 1.5 }}>
               {activeModal.description}
             </p>
             {activeModal.details && activeModal.details.length > 0 && (
-              <ul className={styles.listStack} style={{ marginTop: "14px", listStyle: "none" }}>
+              <ul className={styles.listStack} style={{ listStyle: "none" }}>
                 {activeModal.details.map((detail) => (
                   <li key={detail} className={styles.listRow}>
                     <span className={styles.listPrimary}>{detail}</span>
@@ -159,9 +167,9 @@ export function DashboardLayout({
                 ))}
               </ul>
             )}
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </DashboardModal>
     </div>
   );
 }
