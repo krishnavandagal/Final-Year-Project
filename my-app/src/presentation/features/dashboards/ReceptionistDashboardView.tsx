@@ -1,13 +1,12 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { AuthenticatedUserProfile } from "@/domain/entities/AuthUser";
 import {
   InitialEmergencyOverview,
   useEmergencyFleet,
 } from "@/hooks/useEmergencyFleet";
 import {
-  RECEPTION_NOTIFICATIONS,
   RECEPTION_PENDING_TASKS,
   RECEPTION_QUEUE,
   RECEPTION_REGISTRATION_TREND,
@@ -22,7 +21,6 @@ import {
   CalendarIcon,
   ChatBotIcon,
   CheckSolidCircleIcon,
-  ClipboardCheckIcon,
   ClockIcon,
   DocumentRecordsIcon,
   PatientsGroupIcon,
@@ -30,13 +28,9 @@ import {
   StethoscopeIcon,
   UserPlusIcon,
 } from "@/presentation/components/dashboard/DashboardIcons";
-import {
-  DashboardLayout,
-  WorkspaceDetailModalState,
-} from "@/presentation/components/dashboard/DashboardLayout";
 import { DashboardSection } from "@/presentation/components/dashboard/DashboardSection";
-import { buildRoleSidebarNav } from "@/presentation/components/dashboard/sidebarNavigation";
 import { DashboardStatCard } from "@/presentation/components/dashboard/DashboardStatCard";
+import { ReceptionistWorkspaceShell } from "@/presentation/features/dashboards/receptionist/ReceptionistWorkspaceShell";
 import {
   ArrowRightIcon,
   MedicalHeartPulseIcon,
@@ -48,25 +42,12 @@ interface ReceptionistDashboardViewProps {
   initialEmergencyOverview: InitialEmergencyOverview;
 }
 
-const RECEPTION_NAV_ITEMS = buildRoleSidebarNav([
-  { id: "patient-registration", label: "Patient Registration", icon: <UserPlusIcon /> },
-  { id: "appointment-scheduling", label: "Appointment Scheduling", icon: <CalendarIcon /> },
-  { id: "patient-checkin", label: "Patient Check-in", icon: <CheckSolidCircleIcon /> },
-  { id: "appointment-queue", label: "Appointment Queue", icon: <PatientsGroupIcon /> },
-  { id: "patient-search", label: "Patient Search", icon: <SearchMagnifierIcon /> },
-  { id: "department-info", label: "Department Info", icon: <BuildingDeptIcon /> },
-  { id: "pending-tasks", label: "Pending Registration Tasks", icon: <ClipboardCheckIcon /> },
-]);
-
 export function ReceptionistDashboardView({
   user,
   initialEmergencyOverview,
 }: ReceptionistDashboardViewProps) {
-  const [activeNav, setActiveNav] = useState("dashboard");
-  const [searchQuery, setSearchQuery] = useState("");
   const [queueFilter, setQueueFilter] = useState<"All" | "Waiting" | "In Progress" | "Upcoming">("All");
   const [tasks, setTasks] = useState(RECEPTION_PENDING_TASKS);
-  const [modal, setModal] = useState<WorkspaceDetailModalState | null>(null);
   const [isRegisterFormOpen, setIsRegisterFormOpen] = useState(true);
   const registerFormRef = useRef<HTMLDivElement | null>(null);
 
@@ -74,14 +55,14 @@ export function ReceptionistDashboardView({
     initialEmergencyOverview
   );
 
-  const filteredQueue = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+  const filterQueue = (query: string) => {
+    const q = query.trim().toLowerCase();
     return RECEPTION_QUEUE.filter((item) => {
       const matchesStatus = queueFilter === "All" || item.status === queueFilter;
       const matchesQuery = !q || item.patientName.toLowerCase().includes(q);
       return matchesStatus && matchesQuery;
     });
-  }, [queueFilter, searchQuery]);
+  };
 
   const toggleTask = (id: string) => {
     setTasks((prev) =>
@@ -90,35 +71,17 @@ export function ReceptionistDashboardView({
   };
 
   return (
-    <DashboardLayout
+    <ReceptionistWorkspaceShell
       user={user}
-      navItems={RECEPTION_NAV_ITEMS}
-      activeNavId={activeNav}
-      onSelectNav={(id) => {
-        setActiveNav(id);
-        if (id !== "dashboard") {
-          const item = RECEPTION_NAV_ITEMS.find((n) => n.id === id);
-          setModal({
-            title: item?.label ?? "Reception Module",
-            description:
-              id === "ai-chatbot"
-                ? "MediEdge AI Chatbot for patient registration, scheduling, and front-desk assistance."
-                : id === "profile"
-                  ? `${user.fullName} · ${user.roleName} (${user.departmentName}) · ${user.employeeId} · ${user.email}`
-                  : `Signed in as ${user.fullName} (${user.roleName} · ${user.departmentName}).`,
-          });
-        }
-      }}
-      searchPlaceholder="Search patients..."
-      searchQuery={searchQuery}
-      onSearchChange={setSearchQuery}
-      notifications={RECEPTION_NOTIFICATIONS}
       heroHeading={`Welcome Back, ${user.fullName}!`}
       heroSubtitle="Reception. Assist. Care."
       heroStatus="All systems operational"
-      activeModal={modal}
-      onCloseModal={() => setModal(null)}
+      searchPlaceholder="Search patients..."
     >
+      {({ searchQuery, openModal: setModal }) => {
+        const filteredQueue = filterQueue(searchQuery);
+        return (
+          <>
       {/* Overlapping Stat Cards */}
       <div className={`${styles.grid4} ${styles.overlapRow}`}>
         <DashboardStatCard
@@ -419,6 +382,9 @@ export function ReceptionistDashboardView({
           />
         </div>
       )}
-    </DashboardLayout>
+          </>
+        );
+      }}
+    </ReceptionistWorkspaceShell>
   );
 }

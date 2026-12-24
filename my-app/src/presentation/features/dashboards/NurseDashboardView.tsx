@@ -1,11 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { AuthenticatedUserProfile } from "@/domain/entities/AuthUser";
 import {
   NURSE_CARE_UPDATES,
   NURSE_MEDICATIONS,
-  NURSE_NOTIFICATIONS,
   NURSE_PATIENTS,
   NURSE_TASKS,
   NURSE_VITALS_BY_RANGE,
@@ -13,7 +12,6 @@ import {
 import { VitalsMultiLineChart } from "@/presentation/components/dashboard/DashboardChart";
 import {
   BedIcon,
-  BuildingDeptIcon,
   ClipboardCheckIcon,
   ClockIcon,
   DocumentRecordsIcon,
@@ -22,44 +20,24 @@ import {
   PulseMiniIcon,
   SirenAlertIcon,
 } from "@/presentation/components/dashboard/DashboardIcons";
-import {
-  DashboardLayout,
-  WorkspaceDetailModalState,
-} from "@/presentation/components/dashboard/DashboardLayout";
 import { DashboardSection } from "@/presentation/components/dashboard/DashboardSection";
-import { buildRoleSidebarNav } from "@/presentation/components/dashboard/sidebarNavigation";
 import { DashboardStatCard } from "@/presentation/components/dashboard/DashboardStatCard";
-import {
-  ShieldCheckSolidIcon,
-  UserOutlineIcon,
-} from "@/presentation/components/icons/MediEdgeIcons";
+import { NurseWorkspaceShell } from "@/presentation/features/dashboards/nurse/NurseWorkspaceShell";
+import { UserOutlineIcon } from "@/presentation/components/icons/MediEdgeIcons";
 import styles from "@/presentation/styles/dashboard.module.css";
 
 interface NurseDashboardViewProps {
   user: AuthenticatedUserProfile;
 }
 
-const NURSE_NAV_ITEMS = buildRoleSidebarNav([
-  { id: "assigned-patients", label: "Assigned Patients", icon: <PatientsGroupIcon /> },
-  { id: "patient-vitals", label: "Patient Vitals", icon: <PulseMiniIcon /> },
-  { id: "nursing-tasks", label: "Nursing Tasks", icon: <ClipboardCheckIcon /> },
-  { id: "medication-schedule", label: "Medication Schedule", icon: <PillIcon /> },
-  { id: "care-updates", label: "Patient Care Updates", icon: <ShieldCheckSolidIcon /> },
-  { id: "emergency-alerts", label: "Emergency Alerts", icon: <SirenAlertIcon /> },
-  { id: "department-info", label: "Department Info", icon: <BuildingDeptIcon /> },
-]);
-
 type VitalsRange = keyof typeof NURSE_VITALS_BY_RANGE;
 
 export function NurseDashboardView({ user }: NurseDashboardViewProps) {
-  const [activeNav, setActiveNav] = useState("dashboard");
-  const [searchQuery, setSearchQuery] = useState("");
   const [vitalsRange, setVitalsRange] = useState<VitalsRange>("Today");
   const [tasks, setTasks] = useState(NURSE_TASKS);
-  const [modal, setModal] = useState<WorkspaceDetailModalState | null>(null);
 
-  const filteredPatients = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+  const filterPatients = (query: string) => {
+    const q = query.trim().toLowerCase();
     if (!q) return NURSE_PATIENTS;
     return NURSE_PATIENTS.filter(
       (p) =>
@@ -67,7 +45,7 @@ export function NurseDashboardView({ user }: NurseDashboardViewProps) {
         p.ward.toLowerCase().includes(q) ||
         p.bed.toLowerCase().includes(q)
     );
-  }, [searchQuery]);
+  };
 
   const toggleTask = (taskId: string) => {
     setTasks((prev) =>
@@ -78,35 +56,16 @@ export function NurseDashboardView({ user }: NurseDashboardViewProps) {
   const vitalsData = NURSE_VITALS_BY_RANGE[vitalsRange];
 
   return (
-    <DashboardLayout
+    <NurseWorkspaceShell
       user={user}
-      navItems={NURSE_NAV_ITEMS}
-      activeNavId={activeNav}
-      onSelectNav={(id) => {
-        setActiveNav(id);
-        if (id !== "dashboard") {
-          const item = NURSE_NAV_ITEMS.find((n) => n.id === id);
-          setModal({
-            title: item?.label ?? "Nursing Module",
-            description:
-              id === "ai-chatbot"
-                ? "MediEdge AI Chatbot for nursing care protocols, medication lookups, and shift support."
-                : id === "profile"
-                  ? `${user.fullName} · ${user.roleName} (${user.departmentName}) · ${user.employeeId} · ${user.email}`
-                  : `Signed in as Nurse ${user.fullName} (${user.departmentName}).`,
-          });
-        }
-      }}
-      searchPlaceholder="Search anything..."
-      searchQuery={searchQuery}
-      onSearchChange={setSearchQuery}
-      notifications={NURSE_NOTIFICATIONS}
       heroHeading={`Welcome Back, Nurse ${user.fullName}!`}
       heroSubtitle="Care. Monitor. Support."
       heroStatus="All assigned patients are under care"
-      activeModal={modal}
-      onCloseModal={() => setModal(null)}
     >
+      {({ searchQuery, openModal: setModal }) => {
+        const filteredPatients = filterPatients(searchQuery);
+        return (
+          <>
       {/* Overlapping Stat Cards */}
       <div className={`${styles.grid4} ${styles.overlapRow}`}>
         <DashboardStatCard
@@ -384,6 +343,9 @@ export function NurseDashboardView({ user }: NurseDashboardViewProps) {
           </div>
         </div>
       </div>
-    </DashboardLayout>
+          </>
+        );
+      }}
+    </NurseWorkspaceShell>
   );
 }

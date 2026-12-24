@@ -16,6 +16,7 @@ interface AmbulanceStatusSectionProps {
   fleet: AmbulanceFleetRecord[];
   summary: AmbulanceFleetSummary;
   canManage: boolean;
+  className?: string;
   onUpdateAvailability?: (
     ambulanceId: string,
     status: AmbulanceAvailabilityStatus,
@@ -36,6 +37,7 @@ export function AmbulanceStatusSection({
   fleet,
   summary,
   canManage,
+  className,
   onUpdateAvailability,
 }: AmbulanceStatusSectionProps) {
   const [busyAmbulanceId, setBusyAmbulanceId] = useState<string | null>(null);
@@ -43,6 +45,7 @@ export function AmbulanceStatusSection({
   return (
     <DashboardSection
       title="Ambulance Status"
+      className={className}
       headerRight={
         <span
           className={`${styles.badge} ${

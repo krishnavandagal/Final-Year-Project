@@ -87,16 +87,16 @@ export function ActiveEmergencyRequestsSection({
       {requests.length === 0 ? (
         <p className={styles.listSecondary}>No emergency requests recorded.</p>
       ) : (
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
+        <div className={styles.emergencyTableWrap}>
+          <table className={styles.emergencyTable}>
             <thead>
               <tr>
-                <th>Patient</th>
-                <th>Type &amp; Priority</th>
-                <th>Pickup → Destination</th>
-                <th>Requested</th>
-                <th>Status</th>
-                {canManage && <th>Dispatch &amp; Actions</th>}
+                <th className={styles.colPatient}>Patient</th>
+                <th className={styles.colType}>Type &amp; Priority</th>
+                <th className={styles.colRoute}>Pickup → Destination</th>
+                <th className={styles.colRequested}>Requested</th>
+                <th className={styles.colStatus}>Status</th>
+                {canManage && <th className={styles.colActions}>Dispatch &amp; Actions</th>}
               </tr>
             </thead>
             <tbody>
@@ -108,47 +108,53 @@ export function ActiveEmergencyRequestsSection({
 
                 return (
                   <tr key={req.requestId}>
-                    <td>
-                      <div className={styles.listPrimary}>{req.patientName}</div>
-                      <div className={styles.listSecondary}>
-                        {req.patientIdentifier ? `ID: ${req.patientIdentifier} · ` : ""}
-                        {req.contactNumber}
+                    <td data-label="Patient">
+                      <div className={styles.emergencyCellContent}>
+                        <div className={styles.listPrimary}>{req.patientName}</div>
+                        <div className={styles.listSecondary}>
+                          {req.patientIdentifier ? `ID: ${req.patientIdentifier} · ` : ""}
+                          {req.contactNumber}
+                        </div>
                       </div>
                     </td>
-                    <td>
-                      <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+                    <td data-label="Type & Priority">
+                      <div className={styles.emergencyTypeWrap}>
                         <span className={styles.listPrimary}>{req.emergencyType}</span>
                         <span className={`${styles.badge} ${getPriorityBadgeClass(req.priority)}`}>
                           {req.priority}
                         </span>
                       </div>
                     </td>
-                    <td>
-                      <div className={styles.listPrimary}>{req.pickupLocation}</div>
-                      <div className={styles.listSecondary}>→ {req.hospitalDestination}</div>
+                    <td data-label="Pickup → Destination">
+                      <div className={styles.emergencyCellContent}>
+                        <div className={styles.listPrimary}>{req.pickupLocation}</div>
+                        <div className={styles.listSecondary}>→ {req.hospitalDestination}</div>
+                      </div>
                     </td>
-                    <td>
-                      <span className={styles.listTime}>
+                    <td data-label="Requested">
+                      <span className={styles.emergencyTimeText}>
                         {formatRequestTime(req.requestedAt)}
                       </span>
                     </td>
-                    <td>
-                      <span className={`${styles.badge} ${getStatusBadgeClass(req.requestStatus)}`}>
-                        {req.requestStatus}
-                      </span>
-                      {req.assignedVehicleNumber && (
-                        <div className={styles.listSecondary} style={{ marginTop: "4px" }}>
-                          Unit: {req.assignedVehicleNumber}
-                        </div>
-                      )}
+                    <td data-label="Status">
+                      <div className={styles.emergencyCellContent}>
+                        <span className={`${styles.badge} ${getStatusBadgeClass(req.requestStatus)}`}>
+                          {req.requestStatus}
+                        </span>
+                        {req.assignedVehicleNumber && (
+                          <div className={styles.listSecondary} style={{ marginTop: "4px" }}>
+                            Unit: {req.assignedVehicleNumber}
+                          </div>
+                        )}
+                      </div>
                     </td>
                     {canManage && (
-                      <td>
-                        <div className={styles.inlineControls}>
+                      <td data-label="Dispatch & Actions">
+                        <div className={styles.emergencyActionControls}>
                           {canAssign && (
                             <select
                               aria-label={`Assign ambulance for ${req.patientName}`}
-                              className={styles.filterSelect}
+                              className={styles.emergencySelect}
                               disabled={isBusy || availableAmbulances.length === 0}
                               value={req.assignedAmbulanceId ?? ""}
                               onChange={async (e) => {
@@ -176,7 +182,7 @@ export function ActiveEmergencyRequestsSection({
 
                           <select
                             aria-label={`Update status for ${req.patientName}`}
-                            className={styles.filterSelect}
+                            className={styles.emergencySelect}
                             disabled={isBusy}
                             value={req.requestStatus}
                             onChange={async (e) => {

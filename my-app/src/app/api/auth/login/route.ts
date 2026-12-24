@@ -70,10 +70,17 @@ export async function POST(request: Request) {
       { status: 200 }
     );
 
+    const forwardedProto = request.headers.get("x-forwarded-proto");
+    const isHttpsRequest =
+      forwardedProto === "https" || request.url.startsWith("https://");
+
     response.cookies.set(
       sessionCookieName,
       result.sessionCookie.token,
-      buildSessionCookieOptions(result.sessionCookie.maxAgeSeconds)
+      buildSessionCookieOptions(
+        result.sessionCookie.maxAgeSeconds,
+        isHttpsRequest
+      )
     );
 
     return response;
