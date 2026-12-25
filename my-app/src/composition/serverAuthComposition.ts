@@ -9,6 +9,7 @@ import { SupabaseAuthService } from "@/infrastructure/security/SupabaseAuthServi
 import {
   AUTH_SESSION_COOKIE_NAME,
   buildSessionCookieOptions,
+  isHttpsRequest,
 } from "@/infrastructure/security/sessionCookie";
 
 /**
@@ -47,5 +48,6 @@ export function createServerAuthUseCases() {
     logoutUseCase: new LogoutUseCase(sessionRepository, sessionManager),
     sessionCookieName: AUTH_SESSION_COOKIE_NAME,
     buildSessionCookieOptions,
+    isHttpsRequest,
   };
 }

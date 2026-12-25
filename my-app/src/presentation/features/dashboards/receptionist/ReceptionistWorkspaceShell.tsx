@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useMemo, useState } from "react";
+import { ReactNode, useCallback, useDeferredValue, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AuthenticatedUserProfile } from "@/domain/entities/AuthUser";
 import { RECEPTION_NOTIFICATIONS } from "@/lib/mock/dashboardMockData";
@@ -16,37 +16,41 @@ import {
 } from "@/presentation/components/dashboard/DashboardLayout";
 import { buildRoleSidebarNav } from "@/presentation/components/dashboard/sidebarNavigation";
 
-export const RECEPTIONIST_SIDEBAR_NAV_ITEMS = buildRoleSidebarNav([
-  {
-    id: "patient-registration",
-    label: "Patient Registration",
-    icon: <UserPlusIcon />,
-  },
-  {
-    id: "appointment-scheduling",
-    label: "Appointment Scheduling",
-    icon: <CalendarIcon />,
-  },
-  {
-    id: "patient-checkin",
-    label: "Patient Check-in",
-    icon: <CheckSolidCircleIcon />,
-  },
-  {
-    id: "appointment-queue",
-    label: "Appointment Queue",
-    icon: <PatientsGroupIcon />,
-  },
-]);
-
 const RECEPTIONIST_ROUTE_MAP: Record<string, string> = {
   dashboard: "/dashboard/receptionist",
+  "ai-chatbot": "/dashboard/ai-chatbot",
   "patient-registration": "/dashboard/receptionist/patient-registration",
   "appointment-scheduling": "/dashboard/receptionist/appointment-scheduling",
   "patient-checkin": "/dashboard/receptionist/patient-check-in",
   "appointment-queue": "/dashboard/receptionist/appointment-queue",
   profile: "/dashboard/receptionist/profile",
 };
+
+export const RECEPTIONIST_SIDEBAR_NAV_ITEMS = buildRoleSidebarNav(
+  [
+    {
+      id: "patient-registration",
+      label: "Patient Registration",
+      icon: <UserPlusIcon />,
+    },
+    {
+      id: "appointment-scheduling",
+      label: "Appointment Scheduling",
+      icon: <CalendarIcon />,
+    },
+    {
+      id: "patient-checkin",
+      label: "Patient Check-in",
+      icon: <CheckSolidCircleIcon />,
+    },
+    {
+      id: "appointment-queue",
+      label: "Appointment Queue",
+      icon: <PatientsGroupIcon />,
+    },
+  ],
+  RECEPTIONIST_ROUTE_MAP
+);
 
 export interface ReceptionistShellRenderContext {
   searchQuery: string;
@@ -64,6 +68,9 @@ interface ReceptionistWorkspaceShellProps {
 }
 
 function resolveReceptionistActiveNavId(pathname: string): string {
+  if (pathname.startsWith("/dashboard/ai-chatbot")) {
+    return "ai-chatbot";
+  }
   if (pathname.startsWith("/dashboard/receptionist/patient-registration")) {
     return "patient-registration";
   }
@@ -93,6 +100,7 @@ export function ReceptionistWorkspaceShell({
   const router = useRouter();
   const pathname = usePathname();
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [activeModal, setActiveModal] =
     useState<WorkspaceDetailModalState | null>(null);
 
@@ -101,28 +109,35 @@ export function ReceptionistWorkspaceShell({
     [pathname]
   );
 
-  const handleSelectNav = (id: string) => {
-    const targetRoute = RECEPTIONIST_ROUTE_MAP[id];
-    if (targetRoute) {
-      if (pathname !== targetRoute) {
-        router.push(targetRoute);
-      }
-      return;
-    }
+  const handleCloseModal = useCallback(() => {
+    setActiveModal(null);
+  }, []);
 
-    if (id === "ai-chatbot") {
-      setActiveModal({
-        title: "MediEdge AI Chatbot",
-        description:
-          "Local EdgeLLM Front-Desk Assistant for appointment slot guidance, OPD desk SOPs, and patient intake checklists.",
-        details: [
-          "Connected to Local Ollama Runtime (Offline Ready)",
-          `Role Scope: ${user.fullName} (${user.departmentName})`,
-          "Zero external patient data transmission",
-        ],
-      });
-    }
-  };
+  const handleSelectNav = useCallback(
+    (id: string) => {
+      const targetRoute = RECEPTIONIST_ROUTE_MAP[id];
+      if (targetRoute) {
+        if (pathname !== targetRoute) {
+          router.push(targetRoute);
+        }
+        return;
+      }
+
+      if (id === "ai-chatbot") {
+        setActiveModal({
+          title: "MediEdge AI Chatbot",
+          description:
+            "Local EdgeLLM Front-Desk Assistant for appointment slot guidance, OPD desk SOPs, and patient intake checklists.",
+          details: [
+            "Connected to Local Ollama Runtime (Offline Ready)",
+            `Role Scope: ${user.fullName} (${user.departmentName})`,
+            "Zero external patient data transmission",
+          ],
+        });
+      }
+    },
+    [pathname, router, user.departmentName, user.fullName]
+  );
 
   return (
     <DashboardLayout
@@ -140,10 +155,10 @@ export function ReceptionistWorkspaceShell({
       heroSubtitle={heroSubtitle}
       heroStatus={heroStatus}
       activeModal={activeModal}
-      onCloseModal={() => setActiveModal(null)}
+      onCloseModal={handleCloseModal}
     >
       {children({
-        searchQuery,
+        searchQuery: deferredSearchQuery,
         setSearchQuery,
         openModal: setActiveModal,
       })}

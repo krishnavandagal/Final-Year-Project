@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { memo, ReactNode } from "react";
 import {
   CheckSolidCircleIcon,
   EcgPulseLineIcon,
@@ -16,7 +16,7 @@ interface DashboardHeroProps {
 /**
  * Reusable upper hero banner featuring the hospital backdrop solely in this region.
  */
-export function DashboardHero({
+export const DashboardHero = memo(function DashboardHero({
   welcomeHeading,
   subtitle,
   statusMessage,
@@ -46,4 +46,4 @@ export function DashboardHero({
       {rightVisual && <div className={styles.heroVisualSlot}>{rightVisual}</div>}
     </section>
   );
-}
+});

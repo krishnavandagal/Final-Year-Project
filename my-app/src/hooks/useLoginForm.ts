@@ -133,8 +133,7 @@ export function useLoginForm(options?: UseLoginFormOptions) {
           message: `Welcome, ${profileSummary}. Redirecting to your workspace...`,
         });
 
-        router.push(targetDashboard);
-        router.refresh();
+        router.replace(targetDashboard);
       } catch {
         setStatusFeedback({
           tone: "error",

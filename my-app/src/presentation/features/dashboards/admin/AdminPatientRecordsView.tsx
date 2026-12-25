@@ -10,10 +10,10 @@ import {
 import {
   BedIcon,
   ClockIcon,
-  CloseXIcon,
   DocumentRecordsIcon,
   PatientsGroupIcon,
 } from "@/presentation/components/dashboard/DashboardIcons";
+import { DashboardModal } from "@/presentation/components/dashboard/DashboardModal";
 import { DashboardSection } from "@/presentation/components/dashboard/DashboardSection";
 import { DashboardStatCard } from "@/presentation/components/dashboard/DashboardStatCard";
 import { AdminWorkspaceShell } from "@/presentation/features/dashboards/admin/AdminWorkspaceShell";
@@ -253,37 +253,19 @@ export function AdminPatientRecordsView({ user }: AdminPatientRecordsViewProps) 
               </div>
             </DashboardSection>
 
-            {selectedPatient && (
-              <div
-                className={styles.modalBackdrop}
-                role="dialog"
-                aria-modal="true"
-                aria-label="Patient Administrative Summary"
-                onClick={() => setSelectedPatient(null)}
-              >
-                <div
-                  className={styles.modalPanel}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className={styles.modalHeader}>
-                    <div>
-                      <h3 className={styles.modalTitle}>
-                        {selectedPatient.fullName} ({selectedPatient.patientId})
-                      </h3>
-                      <p className={styles.sectionSubtitle}>
-                        Administrative Registration Summary
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      aria-label="Close patient summary"
-                      onClick={() => setSelectedPatient(null)}
-                    >
-                      <CloseXIcon width={16} height={16} />
-                    </button>
-                  </div>
-
+            <DashboardModal
+              open={Boolean(selectedPatient)}
+              title={
+                selectedPatient
+                  ? `${selectedPatient.fullName} (${selectedPatient.patientId})`
+                  : ""
+              }
+              subtitle="Administrative Registration Summary"
+              ariaLabel="Patient Administrative Summary"
+              onClose={() => setSelectedPatient(null)}
+            >
+              {selectedPatient && (
+                <>
                   <div className={styles.infoGrid2}>
                     <div className={styles.infoTile}>
                       <div className={styles.infoTileLabel}>Age & Gender</div>
@@ -341,9 +323,9 @@ export function AdminPatientRecordsView({ user }: AdminPatientRecordsViewProps) 
                       {selectedPatient.emergencyContact}
                     </div>
                   </div>
-                </div>
-              </div>
-            )}
+                </>
+              )}
+            </DashboardModal>
           </>
         );
       }}

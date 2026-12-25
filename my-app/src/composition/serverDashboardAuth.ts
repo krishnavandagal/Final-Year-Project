@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AuthenticatedUserProfile } from "@/domain/entities/AuthUser";
@@ -10,19 +11,23 @@ import { createServerAuthUseCases } from "@/composition/serverAuthComposition";
 
 /**
  * Returns the authenticated user if a valid session cookie exists, or `null` otherwise.
+ * Memoized per server request with React `cache` to avoid duplicate DB lookups.
  */
-export async function getOptionalDashboardUser(): Promise<AuthenticatedUserProfile | null> {
-  const { getCurrentUserUseCase, sessionCookieName } = createServerAuthUseCases();
-  const cookieStore = await cookies();
-  const token = cookieStore.get(sessionCookieName)?.value;
+export const getOptionalDashboardUser = cache(
+  async (): Promise<AuthenticatedUserProfile | null> => {
+    const { getCurrentUserUseCase, sessionCookieName } =
+      createServerAuthUseCases();
+    const cookieStore = await cookies();
+    const token = cookieStore.get(sessionCookieName)?.value;
 
-  const user = await getCurrentUserUseCase.execute(token);
-  if (!user || !resolveDashboardRole(user)) {
-    return null;
+    const user = await getCurrentUserUseCase.execute(token);
+    if (!user || !resolveDashboardRole(user)) {
+      return null;
+    }
+
+    return user;
   }
-
-  return user;
-}
+);
 
 /**
  * Server-side guard for all dashboard routes.

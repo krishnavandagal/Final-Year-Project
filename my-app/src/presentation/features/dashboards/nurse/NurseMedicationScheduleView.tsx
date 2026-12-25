@@ -9,9 +9,9 @@ import {
 } from "@/lib/mock/nurseWorkspaceMockData";
 import {
   ClockIcon,
-  CloseXIcon,
   PillIcon,
 } from "@/presentation/components/dashboard/DashboardIcons";
+import { DashboardModal } from "@/presentation/components/dashboard/DashboardModal";
 import { DashboardSection } from "@/presentation/components/dashboard/DashboardSection";
 import { DashboardStatCard } from "@/presentation/components/dashboard/DashboardStatCard";
 import { ShieldCheckSolidIcon } from "@/presentation/components/icons/MediEdgeIcons";
@@ -260,32 +260,14 @@ export function NurseMedicationScheduleView({
               </div>
             </DashboardSection>
 
-            {confirmTarget && (
-              <div
-                className={styles.modalBackdrop}
-                role="dialog"
-                aria-modal="true"
-                aria-label="Confirm Medication Administration"
-                onClick={() => setConfirmTarget(null)}
-              >
-                <div
-                  className={styles.modalPanel}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className={styles.modalHeader}>
-                    <h3 className={styles.modalTitle}>
-                      Confirm Medication Administration
-                    </h3>
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      aria-label="Close confirmation modal"
-                      onClick={() => setConfirmTarget(null)}
-                    >
-                      <CloseXIcon width={16} height={16} />
-                    </button>
-                  </div>
-
+            <DashboardModal
+              open={Boolean(confirmTarget)}
+              title="Confirm Medication Administration"
+              ariaLabel="Confirm Medication Administration"
+              onClose={() => setConfirmTarget(null)}
+            >
+              {confirmTarget && (
+                <>
                   <div className={styles.subMutedBox}>
                     <div className={styles.listPrimary}>
                       {confirmTarget.patientName} ({confirmTarget.patientId})
@@ -315,42 +297,27 @@ export function NurseMedicationScheduleView({
                       Confirm & Record Dose
                     </button>
                   </div>
-                </div>
-              </div>
-            )}
+                </>
+              )}
+            </DashboardModal>
 
-            {detailTarget && (
-              <div
-                className={styles.modalBackdrop}
-                role="dialog"
-                aria-modal="true"
-                aria-label="Medication Instructions"
-                onClick={() => setDetailTarget(null)}
-              >
-                <div
-                  className={styles.modalPanel}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className={styles.modalHeader}>
-                    <div>
-                      <h3 className={styles.modalTitle}>
-                        {detailTarget.medicationName} ({detailTarget.dosage})
-                      </h3>
-                      <p className={styles.sectionSubtitle}>
-                        {detailTarget.patientName} ({detailTarget.patientId}) ·{" "}
-                        {detailTarget.prescribingDoctor}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      aria-label="Close medication instructions"
-                      onClick={() => setDetailTarget(null)}
-                    >
-                      <CloseXIcon width={16} height={16} />
-                    </button>
-                  </div>
-
+            <DashboardModal
+              open={Boolean(detailTarget)}
+              title={
+                detailTarget
+                  ? `${detailTarget.medicationName} (${detailTarget.dosage})`
+                  : ""
+              }
+              subtitle={
+                detailTarget
+                  ? `${detailTarget.patientName} (${detailTarget.patientId}) · ${detailTarget.prescribingDoctor}`
+                  : undefined
+              }
+              ariaLabel="Medication Instructions"
+              onClose={() => setDetailTarget(null)}
+            >
+              {detailTarget && (
+                <>
                   <div className={styles.subMutedBox}>
                     <div className={styles.infoTileLabel}>Nursing Instructions</div>
                     <div className={styles.listPrimary} style={{ marginTop: 6 }}>
@@ -369,9 +336,9 @@ export function NurseMedicationScheduleView({
                       </div>
                     </div>
                   )}
-                </div>
-              </div>
-            )}
+                </>
+              )}
+            </DashboardModal>
           </>
         );
       }}

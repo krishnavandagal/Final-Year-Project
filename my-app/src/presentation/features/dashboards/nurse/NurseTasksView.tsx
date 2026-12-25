@@ -11,9 +11,9 @@ import {
 import {
   ClipboardCheckIcon,
   ClockIcon,
-  CloseXIcon,
   PulseMiniIcon,
 } from "@/presentation/components/dashboard/DashboardIcons";
+import { DashboardModal } from "@/presentation/components/dashboard/DashboardModal";
 import { DashboardSection } from "@/presentation/components/dashboard/DashboardSection";
 import { DashboardStatCard } from "@/presentation/components/dashboard/DashboardStatCard";
 import { ShieldCheckSolidIcon } from "@/presentation/components/icons/MediEdgeIcons";
@@ -324,111 +324,91 @@ export function NurseTasksView({ user }: NurseTasksViewProps) {
               </div>
             </DashboardSection>
 
-            {editingTask && (
-              <div
-                className={styles.modalBackdrop}
-                role="dialog"
-                aria-modal="true"
-                aria-label="Record Vitals & Nursing Observations"
-                onClick={() => setEditingTask(null)}
-              >
-                <div
-                  className={styles.modalPanel}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className={styles.modalHeader}>
-                    <div>
-                      <h3 className={styles.modalTitle}>
-                        {editingTask.patientName} ({editingTask.taskId})
-                      </h3>
-                      <p className={styles.sectionSubtitle}>
-                        {editingTask.description}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      aria-label="Close vitals modal"
-                      onClick={() => setEditingTask(null)}
-                    >
-                      <CloseXIcon width={16} height={16} />
-                    </button>
-                  </div>
-
-                  <form onSubmit={handleSaveTaskVitals} className={styles.listStack}>
-                    <div className={styles.formGrid2}>
-                      <div className={styles.formField}>
-                        <label className={styles.formLabel}>
-                          Blood Pressure (mmHg)
-                        </label>
-                        <input
-                          className={styles.formInput}
-                          value={bpDraft}
-                          onChange={(e) => setBpDraft(e.target.value)}
-                          placeholder="120/80"
-                        />
-                      </div>
-                      <div className={styles.formField}>
-                        <label className={styles.formLabel}>
-                          Temperature (°F)
-                        </label>
-                        <input
-                          className={styles.formInput}
-                          value={tempDraft}
-                          onChange={(e) => setTempDraft(e.target.value)}
-                          placeholder="98.6"
-                        />
-                      </div>
-                      <div className={styles.formField}>
-                        <label className={styles.formLabel}>Pulse (bpm)</label>
-                        <input
-                          className={styles.formInput}
-                          value={pulseDraft}
-                          onChange={(e) => setPulseDraft(e.target.value)}
-                          placeholder="76"
-                        />
-                      </div>
-                      <div className={styles.formField}>
-                        <label className={styles.formLabel}>
-                          Oxygen Level (SpO2 %)
-                        </label>
-                        <input
-                          className={styles.formInput}
-                          value={spo2Draft}
-                          onChange={(e) => setSpo2Draft(e.target.value)}
-                          placeholder="98"
-                        />
-                      </div>
-                    </div>
-
+            <DashboardModal
+              open={Boolean(editingTask)}
+              title={
+                editingTask
+                  ? `${editingTask.patientName} (${editingTask.taskId})`
+                  : ""
+              }
+              subtitle={editingTask?.description}
+              ariaLabel="Record Vitals & Nursing Observations"
+              onClose={() => setEditingTask(null)}
+            >
+              {editingTask && (
+                <form onSubmit={handleSaveTaskVitals} className={styles.listStack}>
+                  <div className={styles.formGrid2}>
                     <div className={styles.formField}>
                       <label className={styles.formLabel}>
-                        Nursing Observations & Notes
+                        Blood Pressure (mmHg)
                       </label>
-                      <textarea
-                        rows={3}
-                        className={styles.formTextarea}
-                        value={notesDraft}
-                        onChange={(e) => setNotesDraft(e.target.value)}
+                      <input
+                        className={styles.formInput}
+                        value={bpDraft}
+                        onChange={(e) => setBpDraft(e.target.value)}
+                        placeholder="120/80"
                       />
                     </div>
-
-                    <div className={styles.formActions}>
-                      <button
-                        type="button"
-                        className={styles.secondaryActionBtn}
-                        onClick={() => setEditingTask(null)}
-                      >
-                        Cancel
-                      </button>
-                      <button type="submit" className={styles.primaryActionBtn}>
-                        Save Vitals & Notes
-                      </button>
+                    <div className={styles.formField}>
+                      <label className={styles.formLabel}>
+                        Temperature (°F)
+                      </label>
+                      <input
+                        className={styles.formInput}
+                        value={tempDraft}
+                        onChange={(e) => setTempDraft(e.target.value)}
+                        placeholder="98.6"
+                      />
                     </div>
-                  </form>
-                </div>
-              </div>
-            )}
+                    <div className={styles.formField}>
+                      <label className={styles.formLabel}>Pulse (bpm)</label>
+                      <input
+                        className={styles.formInput}
+                        value={pulseDraft}
+                        onChange={(e) => setPulseDraft(e.target.value)}
+                        placeholder="76"
+                      />
+                    </div>
+                    <div className={styles.formField}>
+                      <label className={styles.formLabel}>
+                        Oxygen Level (SpO2 %)
+                      </label>
+                      <input
+                        className={styles.formInput}
+                        value={spo2Draft}
+                        onChange={(e) => setSpo2Draft(e.target.value)}
+                        placeholder="98"
+                      />
+                    </div>
+                  </div>
+
+                  <div className={styles.formField}>
+                    <label className={styles.formLabel}>
+                      Nursing Observations & Notes
+                    </label>
+                    <textarea
+                      rows={3}
+                      className={styles.formTextarea}
+                      value={notesDraft}
+                      onChange={(e) => setNotesDraft(e.target.value)}
+                    />
+                  </div>
+
+                  <div className={styles.formActions}>
+                    <button
+                      type="button"
+                      className={styles.secondaryActionBtn}
+                      onClick={() => setEditingTask(null)}
+                    >
+                      Cancel
+                    </button>
+                    <button type="submit" className={styles.primaryActionBtn}>
+                      Save Vitals & Notes
+                    </button>
+                  </div>
+                </form>
+              )}
+            </DashboardModal>
           </>
         );
       }}

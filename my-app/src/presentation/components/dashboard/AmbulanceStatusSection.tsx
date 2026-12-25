@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   AmbulanceAvailabilityStatus,
   AmbulanceFleetRecord,
@@ -10,6 +11,7 @@ import { AMBULANCE_AVAILABILITY_STATUSES } from "@/domain/value-objects/Emergenc
 import { DonutStatusChart } from "@/presentation/components/dashboard/DashboardChart";
 import { AmbulanceIcon } from "@/presentation/components/dashboard/DashboardIcons";
 import { DashboardSection } from "@/presentation/components/dashboard/DashboardSection";
+import { ArrowRightIcon } from "@/presentation/components/icons/MediEdgeIcons";
 import styles from "@/presentation/styles/dashboard.module.css";
 
 interface AmbulanceStatusSectionProps {
@@ -17,6 +19,7 @@ interface AmbulanceStatusSectionProps {
   summary: AmbulanceFleetSummary;
   canManage: boolean;
   className?: string;
+  viewAllHref?: string;
   onUpdateAvailability?: (
     ambulanceId: string,
     status: AmbulanceAvailabilityStatus,
@@ -38,6 +41,7 @@ export function AmbulanceStatusSection({
   summary,
   canManage,
   className,
+  viewAllHref = "#active-emergency-requests",
   onUpdateAvailability,
 }: AmbulanceStatusSectionProps) {
   const [busyAmbulanceId, setBusyAmbulanceId] = useState<string | null>(null);
@@ -47,13 +51,10 @@ export function AmbulanceStatusSection({
       title="Ambulance Status"
       className={className}
       headerRight={
-        <span
-          className={`${styles.badge} ${
-            summary.readyForDispatch ? styles.badgeSuccess : styles.badgeCritical
-          }`}
-        >
-          {summary.readyForDispatch ? "Ready for Dispatch" : "No Units Available"}
-        </span>
+        <Link href={viewAllHref} className={styles.viewAllBtn}>
+          <span>View All</span>
+          <ArrowRightIcon width={14} height={14} />
+        </Link>
       }
     >
       <div className={styles.fleetSummaryTop}>

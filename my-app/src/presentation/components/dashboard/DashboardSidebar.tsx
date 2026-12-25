@@ -1,6 +1,7 @@
 "use client";
 
-import { ReactNode } from "react";
+import { memo, ReactNode } from "react";
+import Link from "next/link";
 import { CloseXIcon, LogoutExitIcon } from "@/presentation/components/dashboard/DashboardIcons";
 import { MediEdgeLogoIcon } from "@/presentation/components/icons/MediEdgeIcons";
 import styles from "@/presentation/styles/dashboard.module.css";
@@ -10,13 +11,16 @@ export interface SidebarNavItem {
   label: string;
   icon: ReactNode;
   placement?: "main" | "footer";
+  href?: string;
 }
 
 interface DashboardSidebarProps {
   items: SidebarNavItem[];
   activeId: string;
   isOpenMobile: boolean;
+  isLoggingOut?: boolean;
   onSelect: (id: string) => void;
+  onBeforeNavigate?: () => void;
   onCloseMobile: () => void;
   onLogout: () => void;
 }
@@ -24,16 +28,57 @@ interface DashboardSidebarProps {
 /**
  * Reusable dark navy MediEdge AI sidebar adapting navigation items to the user's role.
  */
-export function DashboardSidebar({
+export const DashboardSidebar = memo(function DashboardSidebar({
   items,
   activeId,
   isOpenMobile,
+  isLoggingOut = false,
   onSelect,
+  onBeforeNavigate,
   onCloseMobile,
   onLogout,
 }: DashboardSidebarProps) {
   const mainItems = items.filter((item) => item.placement !== "footer");
   const footerItems = items.filter((item) => item.placement === "footer");
+
+  const renderNavItem = (item: SidebarNavItem) => {
+    const isActive = item.id === activeId;
+    const className = `${styles.navItem} ${isActive ? styles.navItemActive : ""}`;
+
+    if (item.href) {
+      return (
+        <Link
+          key={item.id}
+          href={item.href}
+          className={className}
+          onClick={() => {
+            onBeforeNavigate?.();
+            onCloseMobile();
+          }}
+          aria-current={isActive ? "page" : undefined}
+        >
+          <span className={styles.navIcon}>{item.icon}</span>
+          <span>{item.label}</span>
+        </Link>
+      );
+    }
+
+    return (
+      <button
+        key={item.id}
+        type="button"
+        className={className}
+        onClick={() => {
+          onSelect(item.id);
+          onCloseMobile();
+        }}
+        aria-current={isActive ? "page" : undefined}
+      >
+        <span className={styles.navIcon}>{item.icon}</span>
+        <span>{item.label}</span>
+      </button>
+    );
+  };
 
   return (
     <>
@@ -65,58 +110,25 @@ export function DashboardSidebar({
         </div>
 
         <nav className={styles.sidebarNav}>
-          {mainItems.map((item) => {
-            const isActive = item.id === activeId;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={`${styles.navItem} ${isActive ? styles.navItemActive : ""}`}
-                onClick={() => {
-                  onSelect(item.id);
-                  onCloseMobile();
-                }}
-                aria-current={isActive ? "page" : undefined}
-              >
-                <span className={styles.navIcon}>{item.icon}</span>
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
+          {mainItems.map(renderNavItem)}
         </nav>
 
         <div className={styles.sidebarFooter}>
-          {footerItems.map((item) => {
-            const isActive = item.id === activeId;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={`${styles.navItem} ${isActive ? styles.navItemActive : ""}`}
-                onClick={() => {
-                  onSelect(item.id);
-                  onCloseMobile();
-                }}
-                aria-current={isActive ? "page" : undefined}
-              >
-                <span className={styles.navIcon}>{item.icon}</span>
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
+          {footerItems.map(renderNavItem)}
 
           <button
             type="button"
             className={styles.navItem}
             onClick={onLogout}
+            disabled={isLoggingOut}
           >
             <span className={styles.navIcon}>
               <LogoutExitIcon className={styles.navIcon} />
             </span>
-            <span>Logout</span>
+            <span>{isLoggingOut ? "Signing out..." : "Logout"}</span>
           </button>
         </div>
       </aside>
     </>
   );
-}
+});

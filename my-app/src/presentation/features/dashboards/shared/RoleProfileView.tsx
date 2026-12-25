@@ -91,8 +91,7 @@ export function RoleProfileView({ user, roleVariant }: RoleProfileViewProps) {
 
   const handleLogout = async () => {
     await createAuthUseCases().authGateway.signOut();
-    router.push("/login");
-    router.refresh();
+    router.replace("/login");
   };
 
   const content = (

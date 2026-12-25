@@ -24,6 +24,14 @@ export const COMMON_BOTTOM_NAV_ITEMS: SidebarNavItem[] = [
  * Builds the unified MediEdge AI sidebar navigation list:
  * [Dashboard, AI Chatbot, ...roleItems, Profile] (+ Logout rendered by DashboardSidebar).
  */
-export function buildRoleSidebarNav(roleItems: SidebarNavItem[]): SidebarNavItem[] {
-  return [...COMMON_TOP_NAV_ITEMS, ...roleItems, ...COMMON_BOTTOM_NAV_ITEMS];
+export function buildRoleSidebarNav(
+  roleItems: SidebarNavItem[],
+  routeMap?: Record<string, string>
+): SidebarNavItem[] {
+  return [...COMMON_TOP_NAV_ITEMS, ...roleItems, ...COMMON_BOTTOM_NAV_ITEMS].map(
+    (item) => ({
+      ...item,
+      href: item.href ?? routeMap?.[item.id],
+    })
+  );
 }

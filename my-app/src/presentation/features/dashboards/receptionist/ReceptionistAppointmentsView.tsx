@@ -12,9 +12,9 @@ import {
 import {
   CalendarIcon,
   ClockIcon,
-  CloseXIcon,
   PatientsGroupIcon,
 } from "@/presentation/components/dashboard/DashboardIcons";
+import { DashboardModal } from "@/presentation/components/dashboard/DashboardModal";
 import { DashboardSection } from "@/presentation/components/dashboard/DashboardSection";
 import { DashboardStatCard } from "@/presentation/components/dashboard/DashboardStatCard";
 import { ReceptionistWorkspaceShell } from "@/presentation/features/dashboards/receptionist/ReceptionistWorkspaceShell";
@@ -321,202 +321,166 @@ export function ReceptionistAppointmentsView({
               </div>
             </DashboardSection>
 
-            {addOpen && (
-              <div
-                className={styles.modalBackdrop}
-                role="dialog"
-                aria-modal="true"
-                aria-label="Schedule New Appointment"
-                onClick={() => setAddOpen(false)}
+            <DashboardModal
+              open={addOpen}
+              title="Add Appointment"
+              ariaLabel="Schedule New Appointment"
+              onClose={() => setAddOpen(false)}
+            >
+              <form
+                onSubmit={handleCreateAppointment}
+                className={styles.listStack}
               >
-                <div
-                  className={styles.modalPanel}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className={styles.modalHeader}>
-                    <h3 className={styles.modalTitle}>Add Appointment</h3>
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      aria-label="Close add appointment modal"
-                      onClick={() => setAddOpen(false)}
-                    >
-                      <CloseXIcon width={16} height={16} />
-                    </button>
-                  </div>
-
-                  <form
-                    onSubmit={handleCreateAppointment}
-                    className={styles.listStack}
+                <div className={styles.formField}>
+                  <label className={styles.formLabel}>Registered Patient</label>
+                  <select
+                    className={styles.formSelect}
+                    value={patientId}
+                    onChange={(e) => setPatientId(e.target.value)}
                   >
-                    <div className={styles.formField}>
-                      <label className={styles.formLabel}>Registered Patient</label>
-                      <select
-                        className={styles.formSelect}
-                        value={patientId}
-                        onChange={(e) => setPatientId(e.target.value)}
-                      >
-                        {INITIAL_RECEPTIONIST_PATIENTS.map((p) => (
-                          <option key={p.patientId} value={p.patientId}>
-                            {p.fullName} ({p.patientId})
+                    {INITIAL_RECEPTIONIST_PATIENTS.map((p) => (
+                      <option key={p.patientId} value={p.patientId}>
+                        {p.fullName} ({p.patientId})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className={styles.formGrid2}>
+                  <div className={styles.formField}>
+                    <label className={styles.formLabel}>Department</label>
+                    <select
+                      className={styles.formSelect}
+                      value={department}
+                      onChange={(e) => handleDepartmentChange(e.target.value)}
+                    >
+                      {DEPARTMENTS.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className={styles.formField}>
+                    <label className={styles.formLabel}>
+                      Available Doctor
+                    </label>
+                    <select
+                      className={styles.formSelect}
+                      value={doctorName}
+                      onChange={(e) => setDoctorName(e.target.value)}
+                    >
+                      {(RECEPTION_DOCTORS_BY_DEPARTMENT[department] ?? []).map(
+                        (doc) => (
+                          <option key={doc} value={doc}>
+                            {doc}
                           </option>
-                        ))}
-                      </select>
-                    </div>
+                        )
+                      )}
+                    </select>
+                  </div>
+                </div>
 
-                    <div className={styles.formGrid2}>
-                      <div className={styles.formField}>
-                        <label className={styles.formLabel}>Department</label>
-                        <select
-                          className={styles.formSelect}
-                          value={department}
-                          onChange={(e) => handleDepartmentChange(e.target.value)}
-                        >
-                          {DEPARTMENTS.map((d) => (
-                            <option key={d} value={d}>
-                              {d}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className={styles.formField}>
-                        <label className={styles.formLabel}>
-                          Available Doctor
-                        </label>
-                        <select
-                          className={styles.formSelect}
-                          value={doctorName}
-                          onChange={(e) => setDoctorName(e.target.value)}
-                        >
-                          {(RECEPTION_DOCTORS_BY_DEPARTMENT[department] ?? []).map(
-                            (doc) => (
-                              <option key={doc} value={doc}>
-                                {doc}
-                              </option>
-                            )
-                          )}
-                        </select>
-                      </div>
-                    </div>
+                <div className={styles.formGrid2}>
+                  <div className={styles.formField}>
+                    <label className={styles.formLabel}>
+                      Appointment Date
+                    </label>
+                    <input
+                      type="date"
+                      className={styles.formInput}
+                      value={appointmentDate}
+                      onChange={(e) => setAppointmentDate(e.target.value)}
+                    />
+                  </div>
+                  <div className={styles.formField}>
+                    <label className={styles.formLabel}>
+                      Appointment Time
+                    </label>
+                    <input
+                      className={styles.formInput}
+                      placeholder="e.g. 11:30 AM"
+                      value={appointmentTime}
+                      onChange={(e) => setAppointmentTime(e.target.value)}
+                    />
+                  </div>
+                </div>
 
-                    <div className={styles.formGrid2}>
-                      <div className={styles.formField}>
-                        <label className={styles.formLabel}>
-                          Appointment Date
-                        </label>
-                        <input
-                          type="date"
-                          className={styles.formInput}
-                          value={appointmentDate}
-                          onChange={(e) => setAppointmentDate(e.target.value)}
-                        />
-                      </div>
-                      <div className={styles.formField}>
-                        <label className={styles.formLabel}>
-                          Appointment Time
-                        </label>
-                        <input
-                          className={styles.formInput}
-                          placeholder="e.g. 11:30 AM"
-                          value={appointmentTime}
-                          onChange={(e) => setAppointmentTime(e.target.value)}
-                        />
-                      </div>
-                    </div>
+                <div className={styles.formField}>
+                  <label className={styles.formLabel}>Notes</label>
+                  <input
+                    className={styles.formInput}
+                    placeholder="Consultation reason or desk note"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                  />
+                </div>
 
+                <div className={styles.formActions}>
+                  <button
+                    type="button"
+                    className={styles.secondaryActionBtn}
+                    onClick={() => setAddOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className={styles.primaryActionBtn}>
+                    Schedule Appointment
+                  </button>
+                </div>
+              </form>
+            </DashboardModal>
+
+            <DashboardModal
+              open={Boolean(rescheduleTarget)}
+              title={
+                rescheduleTarget
+                  ? `Reschedule ${rescheduleTarget.appointmentId}`
+                  : ""
+              }
+              ariaLabel="Reschedule Appointment"
+              onClose={() => setRescheduleTarget(null)}
+            >
+              {rescheduleTarget && (
+                <form
+                  onSubmit={handleConfirmReschedule}
+                  className={styles.listStack}
+                >
+                  <div className={styles.formGrid2}>
                     <div className={styles.formField}>
-                      <label className={styles.formLabel}>Notes</label>
+                      <label className={styles.formLabel}>New Date</label>
                       <input
+                        type="date"
                         className={styles.formInput}
-                        placeholder="Consultation reason or desk note"
-                        value={notes}
-                        onChange={(e) => setNotes(e.target.value)}
+                        value={rescheduleDate}
+                        onChange={(e) => setRescheduleDate(e.target.value)}
                       />
                     </div>
-
-                    <div className={styles.formActions}>
-                      <button
-                        type="button"
-                        className={styles.secondaryActionBtn}
-                        onClick={() => setAddOpen(false)}
-                      >
-                        Cancel
-                      </button>
-                      <button type="submit" className={styles.primaryActionBtn}>
-                        Schedule Appointment
-                      </button>
+                    <div className={styles.formField}>
+                      <label className={styles.formLabel}>New Time</label>
+                      <input
+                        className={styles.formInput}
+                        value={rescheduleTime}
+                        onChange={(e) => setRescheduleTime(e.target.value)}
+                      />
                     </div>
-                  </form>
-                </div>
-              </div>
-            )}
-
-            {rescheduleTarget && (
-              <div
-                className={styles.modalBackdrop}
-                role="dialog"
-                aria-modal="true"
-                aria-label="Reschedule Appointment"
-                onClick={() => setRescheduleTarget(null)}
-              >
-                <div
-                  className={styles.modalPanel}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className={styles.modalHeader}>
-                    <h3 className={styles.modalTitle}>
-                      Reschedule {rescheduleTarget.appointmentId}
-                    </h3>
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      aria-label="Close reschedule modal"
-                      onClick={() => setRescheduleTarget(null)}
-                    >
-                      <CloseXIcon width={16} height={16} />
-                    </button>
                   </div>
 
-                  <form
-                    onSubmit={handleConfirmReschedule}
-                    className={styles.listStack}
-                  >
-                    <div className={styles.formGrid2}>
-                      <div className={styles.formField}>
-                        <label className={styles.formLabel}>New Date</label>
-                        <input
-                          type="date"
-                          className={styles.formInput}
-                          value={rescheduleDate}
-                          onChange={(e) => setRescheduleDate(e.target.value)}
-                        />
-                      </div>
-                      <div className={styles.formField}>
-                        <label className={styles.formLabel}>New Time</label>
-                        <input
-                          className={styles.formInput}
-                          value={rescheduleTime}
-                          onChange={(e) => setRescheduleTime(e.target.value)}
-                        />
-                      </div>
-                    </div>
-
-                    <div className={styles.formActions}>
-                      <button
-                        type="button"
-                        className={styles.secondaryActionBtn}
-                        onClick={() => setRescheduleTarget(null)}
-                      >
-                        Cancel
-                      </button>
-                      <button type="submit" className={styles.primaryActionBtn}>
-                        Confirm Reschedule
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              </div>
-            )}
+                  <div className={styles.formActions}>
+                    <button
+                      type="button"
+                      className={styles.secondaryActionBtn}
+                      onClick={() => setRescheduleTarget(null)}
+                    >
+                      Cancel
+                    </button>
+                    <button type="submit" className={styles.primaryActionBtn}>
+                      Confirm Reschedule
+                    </button>
+                  </div>
+                </form>
+              )}
+            </DashboardModal>
           </>
         );
       }}
