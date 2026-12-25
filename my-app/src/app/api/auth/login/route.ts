@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 import { createServerAuthUseCases } from "@/composition/serverAuthComposition";
 
@@ -82,14 +83,10 @@ export async function POST(request: Request) {
     response.cookies.set(
       sessionCookieName,
       result.sessionCookie.token,
-<<<<<<< HEAD
-      buildSessionCookieOptions(result.sessionCookie.maxAgeSeconds)
-=======
       buildSessionCookieOptions(
         result.sessionCookie.maxAgeSeconds,
         isHttpsRequest(request)
       )
->>>>>>> 8944206231452003709e8168a0a56cdb1b3f60af
     );
 
     return response;
