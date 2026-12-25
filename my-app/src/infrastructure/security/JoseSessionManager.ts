@@ -16,7 +16,9 @@ function getSigningKey(): Uint8Array {
 
   if (!configuredSecret) {
     if (process.env.NODE_ENV === "production") {
-      throw new Error("AUTH_SESSION_SECRET environment variable must be set in production.");
+      throw new Error(
+        "AUTH_SESSION_SECRET environment variable must be set in production."
+      );
     }
     return new TextEncoder().encode(DEV_FALLBACK_SECRET);
   }
@@ -25,7 +27,7 @@ function getSigningKey(): Uint8Array {
 }
 
 /**
- * Signs and verifies HttpOnly session JWTs using `jose` and hashes tokens for DB persistence.
+ * Signs and verifies HttpOnly session JWTs using `jose` and hashes tokens for optional DB persistence.
  */
 export class JoseSessionManager implements ISessionManager {
   public async issueSessionToken(
@@ -38,11 +40,16 @@ export class JoseSessionManager implements ISessionManager {
     const expiresAt = new Date(Date.now() + maxAgeSeconds * 1000);
     const jti = randomUUID();
 
-    const token = await new SignJWT({
+    const claims: Record<string, unknown> = {
       employeeId: payload.employeeId,
       roleName: payload.roleName,
       rememberMe: payload.rememberMe,
-    })
+    };
+    if (payload.authUid) {
+      claims.authUid = payload.authUid;
+    }
+
+    const token = await new SignJWT(claims)
       .setProtectedHeader({ alg: "HS256" })
       .setSubject(payload.userId)
       .setJti(jti)
@@ -58,7 +65,9 @@ export class JoseSessionManager implements ISessionManager {
     };
   }
 
-  public async verifySessionToken(token: string): Promise<SessionTokenPayload | null> {
+  public async verifySessionToken(
+    token: string
+  ): Promise<SessionTokenPayload | null> {
     try {
       const { payload } = await jwtVerify(token, getSigningKey(), {
         algorithms: ["HS256"],
@@ -75,6 +84,8 @@ export class JoseSessionManager implements ISessionManager {
 
       return {
         userId: payload.sub,
+        authUid:
+          typeof payload.authUid === "string" ? payload.authUid : undefined,
         employeeId: payload.employeeId,
         roleName: payload.roleName,
         rememberMe: Boolean(payload.rememberMe),

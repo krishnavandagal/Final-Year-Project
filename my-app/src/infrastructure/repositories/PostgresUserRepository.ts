@@ -4,6 +4,7 @@ import { query } from "@/infrastructure/database/dbClient";
 
 interface UserJoinedRow {
   user_id: string;
+  auth_uid: string | null;
   employee_id: string;
   full_name: string;
   email: string;
@@ -19,6 +20,7 @@ interface UserJoinedRow {
 const USER_SELECT_BASE = `
   SELECT
     u.user_id::text AS user_id,
+    u.auth_uid::text AS auth_uid,
     u.employee_id,
     u.full_name,
     u.email,
@@ -29,14 +31,15 @@ const USER_SELECT_BASE = `
     d.department_name,
     u.email_verified,
     u.is_active
-  FROM users u
-  INNER JOIN roles r ON r.role_id = u.role_id
-  INNER JOIN departments d ON d.department_id = u.department_id
+  FROM public.users u
+  INNER JOIN public.roles r ON r.role_id = u.role_id
+  INNER JOIN public.departments d ON d.department_id = u.department_id
 `;
 
 function mapUserRow(row: UserJoinedRow): AuthUserRecord {
   return {
     userId: row.user_id,
+    authUid: row.auth_uid,
     employeeId: row.employee_id,
     fullName: row.full_name,
     email: row.email,
@@ -54,7 +57,10 @@ function mapUserRow(row: UserJoinedRow): AuthUserRecord {
  * PostgreSQL implementation of IUserRepository using parameterized queries.
  */
 export class PostgresUserRepository implements IUserRepository {
-  private async findOne(whereClause: string, value: string): Promise<AuthUserRecord | null> {
+  private async findOne(
+    whereClause: string,
+    value: string
+  ): Promise<AuthUserRecord | null> {
     const result = await query<UserJoinedRow>(
       `${USER_SELECT_BASE} ${whereClause} LIMIT 1`,
       [value]
@@ -65,7 +71,10 @@ export class PostgresUserRepository implements IUserRepository {
   }
 
   public findByEmployeeId(employeeId: string): Promise<AuthUserRecord | null> {
-    return this.findOne("WHERE LOWER(u.employee_id) = LOWER($1)", employeeId.trim());
+    return this.findOne(
+      "WHERE LOWER(u.employee_id) = LOWER($1)",
+      employeeId.trim()
+    );
   }
 
   public findByEmail(email: string): Promise<AuthUserRecord | null> {
@@ -73,6 +82,25 @@ export class PostgresUserRepository implements IUserRepository {
   }
 
   public findById(userId: string): Promise<AuthUserRecord | null> {
-    return this.findOne("WHERE u.user_id = $1::bigint", userId);
+    return this.findOne("WHERE u.user_id = $1::integer", userId);
+  }
+
+  public findByAuthUid(authUid: string): Promise<AuthUserRecord | null> {
+    return this.findOne("WHERE u.auth_uid = $1::uuid", authUid.trim());
+  }
+
+  public async syncEmailVerifiedByAuthUid(
+    authUid: string,
+    emailVerified: boolean
+  ): Promise<void> {
+    await query(
+      `
+        UPDATE public.users
+        SET email_verified = $2,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE auth_uid = $1::uuid
+      `,
+      [authUid.trim(), emailVerified]
+    );
   }
 }

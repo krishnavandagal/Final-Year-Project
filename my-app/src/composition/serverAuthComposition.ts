@@ -2,24 +2,27 @@ import { GetCurrentUserUseCase } from "@/application/use-cases/GetCurrentUserUse
 import { LoginUseCase } from "@/application/use-cases/LoginUseCase";
 import { LogoutUseCase } from "@/application/use-cases/LogoutUseCase";
 import { PostgresSessionRepository } from "@/infrastructure/repositories/PostgresSessionRepository";
-import { PostgresUserRepository } from "@/infrastructure/repositories/PostgresUserRepository";
-import { DevPlainTextPasswordVerifier } from "@/infrastructure/security/DevPlainTextPasswordVerifier";
+import { StatelessSessionRepository } from "@/infrastructure/repositories/StatelessSessionRepository";
+import { SupabaseUserRepository } from "@/infrastructure/repositories/SupabaseUserRepository";
 import { JoseSessionManager } from "@/infrastructure/security/JoseSessionManager";
+import { SupabaseAuthService } from "@/infrastructure/security/SupabaseAuthService";
 import {
   AUTH_SESSION_COOKIE_NAME,
   buildSessionCookieOptions,
 } from "@/infrastructure/security/sessionCookie";
 
 /**
- * Server-only composition root wiring PostgreSQL repositories, session management,
- * and the temporary Phase 1 development password verifier.
- *
- * Phase 2 migration: swap `DevPlainTextPasswordVerifier` with `BcryptPasswordVerifier`.
+ * Server-only composition root wiring Supabase Auth (`auth.users`),
+ * Supabase JS user lookup (`public.users` via `auth_uid` — NO direct `pg` connection),
+ * and signed HttpOnly JWT cookies.
  */
 export function createServerAuthUseCases() {
-  const userRepository = new PostgresUserRepository();
-  const sessionRepository = new PostgresSessionRepository();
-  const passwordVerifier = new DevPlainTextPasswordVerifier();
+  const userRepository = new SupabaseUserRepository();
+  const persistSessionsInDb = process.env.AUTH_PERSIST_SESSIONS_IN_DB === "true";
+  const sessionRepository = persistSessionsInDb
+    ? new PostgresSessionRepository()
+    : new StatelessSessionRepository();
+  const supabaseAuthService = new SupabaseAuthService();
   const sessionManager = new JoseSessionManager();
   const requireEmailVerification =
     process.env.AUTH_REQUIRE_EMAIL_VERIFICATION !== "false";
@@ -28,7 +31,7 @@ export function createServerAuthUseCases() {
     loginUseCase: new LoginUseCase(
       userRepository,
       sessionRepository,
-      passwordVerifier,
+      supabaseAuthService,
       sessionManager,
       { requireEmailVerification }
     ),
@@ -36,7 +39,10 @@ export function createServerAuthUseCases() {
       userRepository,
       sessionRepository,
       sessionManager,
-      { requireEmailVerification }
+      {
+        requireEmailVerification,
+        requirePersistedSession: persistSessionsInDb,
+      }
     ),
     logoutUseCase: new LogoutUseCase(sessionRepository, sessionManager),
     sessionCookieName: AUTH_SESSION_COOKIE_NAME,

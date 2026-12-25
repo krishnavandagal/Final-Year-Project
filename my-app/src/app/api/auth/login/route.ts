@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerAuthUseCases } from "@/composition/serverAuthComposition";
 
 interface RawLoginBody {
+  email?: unknown;
   identifier?: unknown;
   password?: unknown;
   rememberMe?: unknown;
@@ -15,6 +16,7 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json(
       {
+        success: false,
         authenticated: false,
         message: "Invalid JSON request body.",
       },
@@ -22,16 +24,20 @@ export async function POST(request: Request) {
     );
   }
 
+  const rawIdentifier =
+    typeof body?.email === "string" ? body.email : body?.identifier;
+
   if (
     !body ||
     typeof body !== "object" ||
-    typeof body.identifier !== "string" ||
+    typeof rawIdentifier !== "string" ||
     typeof body.password !== "string"
   ) {
     return NextResponse.json(
       {
+        success: false,
         authenticated: false,
-        message: "Identifier and password are required.",
+        message: "Email and password are required.",
       },
       { status: 400 }
     );
@@ -45,7 +51,7 @@ export async function POST(request: Request) {
     } = createServerAuthUseCases();
 
     const result = await loginUseCase.execute({
-      identifier: body.identifier,
+      identifier: rawIdentifier,
       password: body.password,
       rememberMe: Boolean(body.rememberMe),
     });
@@ -53,6 +59,7 @@ export async function POST(request: Request) {
     if (!result.success || !result.sessionCookie) {
       return NextResponse.json(
         {
+          success: false,
           authenticated: false,
           message: result.message,
           fieldErrors: result.fieldErrors,
@@ -63,6 +70,7 @@ export async function POST(request: Request) {
 
     const response = NextResponse.json(
       {
+        success: true,
         authenticated: true,
         message: result.message,
         user: result.user,
@@ -70,17 +78,10 @@ export async function POST(request: Request) {
       { status: 200 }
     );
 
-    const forwardedProto = request.headers.get("x-forwarded-proto");
-    const isHttpsRequest =
-      forwardedProto === "https" || request.url.startsWith("https://");
-
     response.cookies.set(
       sessionCookieName,
       result.sessionCookie.token,
-      buildSessionCookieOptions(
-        result.sessionCookie.maxAgeSeconds,
-        isHttpsRequest
-      )
+      buildSessionCookieOptions(result.sessionCookie.maxAgeSeconds)
     );
 
     return response;
@@ -92,6 +93,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json(
       {
+        success: false,
         authenticated: false,
         message: "An unexpected server error occurred. Please try again later.",
       },

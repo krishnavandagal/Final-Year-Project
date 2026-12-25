@@ -4,6 +4,7 @@
  */
 export interface AuthenticatedUserProfile {
   userId: string;
+  authUid: string | null;
   employeeId: string;
   fullName: string;
   email: string;
@@ -28,6 +29,7 @@ export interface AuthUserRecord extends AuthenticatedUserProfile {
 export function toSafeUserProfile(record: AuthUserRecord): AuthenticatedUserProfile {
   return {
     userId: record.userId,
+    authUid: record.authUid,
     employeeId: record.employeeId,
     fullName: record.fullName,
     email: record.email,

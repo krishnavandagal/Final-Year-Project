@@ -3,10 +3,9 @@ import { LoginFieldErrors } from "@/domain/exceptions/ValidationError";
 import { ISessionRepository } from "@/domain/repositories/ISessionRepository";
 import { IUserRepository } from "@/domain/repositories/IUserRepository";
 import { LoginCredentials } from "@/domain/value-objects/LoginCredentials";
-import { resolveDashboardRole } from "@/domain/value-objects/DashboardRole";
 import { LoginRequestDto } from "@/application/dto/LoginRequestDto";
-import { IPasswordVerifier } from "@/application/interfaces/IPasswordVerifier";
 import { ISessionManager } from "@/application/interfaces/ISessionManager";
+import { ISupabaseAuthService } from "@/application/interfaces/ISupabaseAuthService";
 
 export interface LoginUseCaseResult {
   success: boolean;
@@ -26,14 +25,15 @@ export interface LoginUseCaseOptions {
 }
 
 /**
- * Application use case orchestrating credential validation, account status checks,
- * isolated password verification, and server-side session creation.
+ * Application use case authenticating users against Supabase Auth (`auth.users`),
+ * resolving the linked internal `public.users` profile via `auth_uid`, synchronizing
+ * email verification status, and issuing the application HttpOnly session cookie.
  */
 export class LoginUseCase {
   constructor(
     private readonly userRepository: IUserRepository,
     private readonly sessionRepository: ISessionRepository,
-    private readonly passwordVerifier: IPasswordVerifier,
+    private readonly supabaseAuthService: ISupabaseAuthService,
     private readonly sessionManager: ISessionManager,
     private readonly options: LoginUseCaseOptions = { requireEmailVerification: true }
   ) {}
@@ -54,31 +54,59 @@ export class LoginUseCase {
     }
 
     const sanitizedIdentifier = validation.sanitizedIdentifier;
-    const isEmailIdentifier = sanitizedIdentifier.includes("@");
+    let email = sanitizedIdentifier.toLowerCase();
 
-    const userRecord = isEmailIdentifier
-      ? await this.userRepository.findByEmail(sanitizedIdentifier.toLowerCase())
-      : await this.userRepository.findByEmployeeId(sanitizedIdentifier);
+    if (!sanitizedIdentifier.includes("@")) {
+      const staffRecord = await this.userRepository.findByEmployeeId(
+        sanitizedIdentifier
+      );
+      if (!staffRecord) {
+        return {
+          success: false,
+          statusCode: 401,
+          message: "Invalid employee ID/email or password.",
+        };
+      }
+      email = staffRecord.email.toLowerCase();
+    }
 
-    if (!userRecord) {
+    const authResult = await this.supabaseAuthService.signInWithPassword(
+      email,
+      request.password
+    );
+
+    if (!authResult.authenticated || !authResult.user) {
       return {
         success: false,
         statusCode: 401,
-        message: "Invalid employee ID/email or password.",
+        message: authResult.errorMessage || "Invalid email or password.",
       };
     }
 
-    const passwordMatches = await this.passwordVerifier.verify(
-      request.password,
-      userRecord.passwordHash
-    );
+    const authUser = authResult.user;
+    const accessToken = authResult.session?.accessToken;
 
-    if (!passwordMatches) {
+    const userRecord = await this.userRepository.findByAuthUid(
+      authUser.id,
+      accessToken
+    );
+    if (!userRecord || !userRecord.authUid || userRecord.authUid !== authUser.id) {
       return {
         success: false,
-        statusCode: 401,
-        message: "Invalid employee ID/email or password.",
+        statusCode: 403,
+        message:
+          "Your account is not linked to a hospital staff profile. Please contact your administrator.",
       };
+    }
+
+    // Keep public.users.email_verified synchronized with Supabase Auth's authoritative status.
+    if (userRecord.emailVerified !== authUser.emailConfirmed) {
+      await this.userRepository.syncEmailVerifiedByAuthUid(
+        authUser.id,
+        authUser.emailConfirmed,
+        accessToken
+      );
+      userRecord.emailVerified = authUser.emailConfirmed;
     }
 
     if (!userRecord.isActive) {
@@ -89,7 +117,7 @@ export class LoginUseCase {
       };
     }
 
-    if (this.options.requireEmailVerification && !userRecord.emailVerified) {
+    if (this.options.requireEmailVerification && !authUser.emailConfirmed) {
       return {
         success: false,
         statusCode: 403,
@@ -97,18 +125,11 @@ export class LoginUseCase {
       };
     }
 
-    if (!resolveDashboardRole(userRecord)) {
-      return {
-        success: false,
-        statusCode: 403,
-        message: "Your assigned role is not authorized to access MediEdge AI.",
-      };
-    }
-
     const rememberMe = Boolean(request.rememberMe);
     const issued = await this.sessionManager.issueSessionToken(
       {
         userId: userRecord.userId,
+        authUid: userRecord.authUid,
         employeeId: userRecord.employeeId,
         roleName: userRecord.roleName,
         rememberMe,
